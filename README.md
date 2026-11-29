@@ -164,16 +164,16 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 
 ### Chino (mandarín): leer y pronunciar
 
-En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona está aquí; lo demás dice «Llega pronto en chino.».
+En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona está aquí. Como con el italiano y el alemán, Aprende (lecciones), Leer y Conversar siguen solo en francés y lo avisan; en el Quiz, dos modos dicen «Llega pronto en chino.».
 
 - **Caracteres:** la palabra se escribe en caracteres, **sin espacios** (si pones espacios, la app los quita). El formulario la llama «Caracteres».
 - **Pinyin (obligatorio):** es cómo se lee. Puedes escribirlo con tonos (*nǐ hǎo*) o con números: `ni3 hao3` se guarda como *nǐ hǎo* y `lv4` como *lǜ*. El `5`, o ningún número, es el tono neutro.
 - **Pinyin del ejemplo:** si la palabra tiene ejemplo, su pinyin es obligatorio («Pinyin del ejemplo», junto al ejemplo). También acepta números de tono.
 - **Buscar:** por caracteres, por pinyin con o sin tonos y con o sin espacios (`nihao` encuentra *nǐ hǎo*) o por el español.
 - **Orden:** la lista va por pinyin y, si es el mismo, por tono (del 1 al 4 y al final el neutro). En la lista y en la ficha de cada palabra se ve su pinyin.
-- **Estudiar:** el anverso de la tarjeta muestra **solo los caracteres**; al mostrar la respuesta aparece el pinyin debajo, junto con el español y el ejemplo.
+- **Estudiar:** con la dirección chino → español, el anverso de la tarjeta muestra **solo los caracteres**; con español → chino, el anverso es la palabra en español. Al mostrar la respuesta aparece el pinyin debajo, junto con el español y el ejemplo.
 - **Voz:** al oír una palabra se usa la voz en chino de China (`zh-CN`) **si el teléfono la tiene**. Nunca se usa una voz en cantonés. Si solo hay una voz de Taiwán (`zh-TW`), se usa como última opción, aunque no sea la pedida.
-- **Quiz:** por ahora solo funciona **Elegir entre opciones**, y al responder muestra los caracteres y el pinyin. **Escribir** y **Dictado** dicen «Llega pronto en chino.». La casilla de exigir tonos no aparece.
+- **Quiz:** por ahora solo funciona **Opción múltiple**, y al responder muestra los caracteres y el pinyin. **Escribir en chino** y **Dictado** dicen «Llega pronto en chino.». La casilla de exigir tonos no aparece.
 - **CSV en chino:** columnas `chino, espanol, ejemplo_chino, ejemplo_espanol, categoria, pinyin, ejemplo_pinyin, revisar`; solo `chino` y `espanol` son obligatorias en el archivo, pero cada fila necesita su `pinyin` (y `ejemplo_pinyin` si trae ejemplo); si falta, esa fila se marca con error.
 - **Mazo:** con el chino activo, Palabras ofrece **Añadir 20 palabras HSK 1**, con el resumen antes de confirmar. El archivo es `data/zh-deck.json`.
 
