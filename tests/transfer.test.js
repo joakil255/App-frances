@@ -7,6 +7,7 @@ import { sortWords } from '../js/lib/words.js';
 import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
 import { german } from '../js/lang/de.js';
+import { chinese } from '../js/lang/zh.js';
 import { fake, registryWith } from './helpers/fake-language.js';
 
 // La app con solo francés, como hoy
@@ -376,4 +377,23 @@ test('un CSV alemán con género y plural, con comas entre comillas, y su vuelta
   assert.deepEqual(plan.invalid, [{ row: 4, reasons: ['El plural lleva «die» y mayúscula: die Häuser.'] }]);
   const back = readImport(exportCsv(plan.newWords.map((n) => n.word), german), 'v.csv', ALL);
   assert.deepEqual(back.rows.map((r) => r.input.fields), plan.newWords.map((n) => n.word.fields));
+});
+
+test('un CSV chino con pinyin en números y su vuelta', () => {
+  const ALL = { activeLang: 'fr', languages: registryWith(french, italian, german, chinese) };
+  const read = readImport(csv('chino,espanol,pinyin', '你好,hola,ni3 hao3', '谢谢,gracias,'), 'v.csv', ALL);
+  assert.equal(read.fatal, null);
+  assert.equal(read.lang, 'zh');
+  const plan = planImport(read.rows, [], chinese);
+  assert.equal(plan.newWords.length, 1);
+  assert.equal(plan.newWords[0].word.lang, 'zh');
+  assert.deepEqual(plan.newWords[0].word.fields, { pinyin: 'nǐ hǎo', examplePinyin: null });
+  assert.deepEqual(plan.invalid, [{ row: 3, reasons: ['Escribe el pinyin con tonos, por ejemplo nǐ hǎo o ni3 hao3.'] }]);
+  const exported = exportCsv(plan.newWords.map((n) => n.word), chinese);
+  assert.deepEqual(exported.trim().split('\r\n')[0].split(','),
+    ['chino', 'espanol', 'ejemplo_chino', 'ejemplo_espanol', 'categoria', 'pinyin', 'ejemplo_pinyin', 'revisar']);
+  const back = readImport(exported, 'v.csv', ALL);
+  assert.equal(back.lang, 'zh');
+  const again = planImport(back.rows, [], chinese);
+  assert.deepEqual(again.newWords.map((n) => n.word.fields), plan.newWords.map((n) => n.word.fields));
 });

@@ -37,6 +37,7 @@ function cleanWord(input, language) {
   const word = {};
   for (const field of TEXT_FIELDS) word[field] = normalizeText(input[field]);
   if (language) word.term = language.normalizeTerm(input.term);
+  if (language?.normalizeExample) word.exampleTerm = language.normalizeExample(input.exampleTerm);
   word.fields = language ? language.cleanFields(input.fields ?? {}) : {};
   word.needsReview = Boolean(input.needsReview);
   word.lang = input.lang ?? language?.code;
@@ -63,8 +64,8 @@ export function validateWord(input, { language, existingWords = [], ownId = null
     return { ok: false, errors, word };
   }
 
-  // Si la palabra ya tiene un error, el idioma no la revisa (solo sus campos)
-  Object.assign(errors, language.validateFields(errors.term ? '' : word.term, word.fields));
+  // Si la palabra ya tiene un error, el idioma no la revisa (solo sus campos y el ejemplo)
+  Object.assign(errors, language.validateFields(errors.term ? '' : word.term, word.fields, { exampleTerm: word.exampleTerm }));
 
   if (word.term && !errors.term) {
     const key = language.duplicateKey(word.term, word.fields);
@@ -78,7 +79,7 @@ export function validateWord(input, { language, existingWords = [], ownId = null
 
 export function sortWords(words, language) {
   const { collator } = language;
-  return [...words].sort((a, b) => collator.compare(language.sortKey(a.term), language.sortKey(b.term))
+  return [...words].sort((a, b) => collator.compare(language.sortKey(a.term, a.fields), language.sortKey(b.term, b.fields))
     || collator.compare(a.term, b.term));
 }
 
