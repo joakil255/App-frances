@@ -4,6 +4,8 @@ import {
   normalizeText, validateWord, searchKey, sortWords, filterWords, categoriesOf, fromLegacyWord, wordsOfLang,
 } from '../js/lib/words.js';
 import { french, duplicateKey, lemmaOf } from '../js/lang/fr.js';
+import { italian } from '../js/lang/it.js';
+import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
 
 // Entrada en el esquema 3; «gender» se pasa aparte y va a fields
@@ -324,4 +326,47 @@ test('wordsOfLang deja solo las palabras de ese idioma', () => {
   assert.deepEqual(wordsOfLang(list, 'fr').map((w) => w.id), ['1', '3']);
   assert.deepEqual(wordsOfLang(list, 'zz'), []);
   assert.deepEqual(wordsOfLang([], 'fr'), []);
+});
+
+test('validateFields recibe el ejemplo limpio como tercer dato', () => {
+  const calls = [];
+  const spy = { ...fake, validateFields: (...args) => { calls.push(args); return {}; } };
+  validateWord({ lang: 'xx', term: 'algo', meaning: 'algo', exampleTerm: '  Una   frase. ', exampleMeaning: 'Una frase.' }, { language: spy });
+  assert.deepEqual(calls, [['algo', {}, { exampleTerm: 'Una frase.' }]]);
+});
+
+test('normalizeExample, si el idioma lo tiene, limpia el ejemplo', () => {
+  const calls = [];
+  const spy = { ...fake, normalizeExample: (text) => { calls.push(text); return 'limpio'; } };
+  const { word } = validateWord({ lang: 'xx', term: 'algo', meaning: 'algo', exampleTerm: ' a  b ', exampleMeaning: 'x' }, { language: spy });
+  assert.deepEqual(calls, [' a  b ']);
+  assert.equal(word.exampleTerm, 'limpio');
+  // Sin el gancho, la limpieza común de siempre
+  assert.equal(validateWord({ lang: 'xx', term: 'algo', meaning: 'algo', exampleTerm: ' a  b ', exampleMeaning: 'x' }, { language: fake }).word.exampleTerm, 'a b');
+});
+
+test('sortWords pasa los campos a sortKey', () => {
+  const byField = { ...fake, sortKey: (term, fields) => fields.key };
+  const list = [{ term: 'a', fields: { key: 'b' } }, { term: 'b', fields: { key: 'a' } }];
+  assert.deepEqual(sortWords(list, byField).map((w) => w.term), ['b', 'a']);
+});
+
+test('francés, italiano y alemán validan y ordenan igual que antes', () => {
+  const fr = validateWord({ lang: 'fr', term: ' Le  Chat ', meaning: 'el gato', fields: { gender: 'm' } }, { language: french });
+  assert.deepEqual(fr.errors, {});
+  assert.equal(fr.word.term, 'Le Chat');
+  const it = validateWord({ lang: 'it', term: "l' amico", meaning: 'el amigo', fields: { gender: 'm' } }, { language: italian });
+  assert.deepEqual(it.errors, {});
+  assert.equal(it.word.term, "l'amico");
+  const de = validateWord({ lang: 'de', term: 'der hund', meaning: 'el perro', fields: { gender: 'm', plural: null } }, { language: german });
+  assert.deepEqual(de.errors, { term: 'En alemán los sustantivos van con mayúscula: der Hund.' });
+  for (const [language, terms, expected] of [
+    [french, ['le pain', "l'eau", 'la maison'], ["l'eau", 'la maison', 'le pain']],
+    [italian, ['il pane', "l'acqua", 'la casa'], ["l'acqua", 'la casa', 'il pane']],
+    [german, ['das Auto', 'der Hund', 'die Bank'], ['das Auto', 'die Bank', 'der Hund']],
+  ]) {
+    assert.equal(language.sortKey.length, 1, language.code);
+    const list = terms.map((term) => ({ term, fields: { gender: null } }));
+    assert.deepEqual(sortWords(list, language).map((w) => w.term), expected, language.code);
+  }
 });

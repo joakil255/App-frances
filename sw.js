@@ -13,7 +13,7 @@
 // IMPORTANTE: cada vez que cambie cualquier archivo de la app, sube
 // CACHE_VERSION (v1 → v2 → …). Si no, los teléfonos no se enteran del cambio.
 
-const CACHE_VERSION = 'v36';
+const CACHE_VERSION = 'v37';
 const CACHE_PREFIX = 'app-frances-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -23,10 +23,12 @@ const PRECACHE_URLS = [
   'manifest.webmanifest',
   'css/styles.css',
   'js/app.js',
+  'js/main.js',
   'js/lib/router.js',
   'js/lang/fr.js',
   'js/lang/it.js',
   'js/lang/de.js',
+  'js/lang/zh.js',
   'js/lang/index.js',
   'js/lib/words.js',
   'js/lib/csv.js',
@@ -73,6 +75,7 @@ const PRECACHE_URLS = [
   'js/screens/progress-section.js',
   'js/screens/backup.js',
   'js/screens/language-picker.js',
+  'js/screens/first-use.js',
   'js/screens/french-only.js',
   'js/screens/learn.js',
   'js/screens/chat.js',
@@ -86,6 +89,7 @@ const PRECACHE_URLS = [
   'data/a1-deck.json',
   'data/it-deck.json',
   'data/de-deck.json',
+  'data/zh-deck.json',
   'data/lessons/fr/index.json',
   'data/lessons/fr/fr-a1-01.json',
   'data/lessons/fr/fr-a1-02.json',

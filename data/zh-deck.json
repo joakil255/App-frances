@@ -1,0 +1,268 @@
+{
+  "format": "app-frances-vocabulario",
+  "version": 3,
+  "lang": "zh",
+  "exportedAt": "2026-11-29T00:00:00.000Z",
+  "words": [
+    {
+      "term": "你好",
+      "meaning": "hola",
+      "exampleTerm": "你好！你叫什么名字？",
+      "exampleMeaning": "¡Hola! ¿Cómo te llamas?",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "nǐ hǎo",
+        "examplePinyin": "Nǐ hǎo! Nǐ jiào shénme míngzi?"
+      },
+      "lemma": "你好"
+    },
+    {
+      "term": "谢谢",
+      "meaning": "gracias",
+      "exampleTerm": "谢谢你！",
+      "exampleMeaning": "¡Gracias!",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "xièxie",
+        "examplePinyin": "Xièxie nǐ!"
+      },
+      "lemma": "谢谢"
+    },
+    {
+      "term": "不客气",
+      "meaning": "de nada",
+      "exampleTerm": "不客气，我们是朋友。",
+      "exampleMeaning": "De nada, somos amigos.",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "bù kèqi",
+        "examplePinyin": "Bù kèqi, wǒmen shì péngyou."
+      },
+      "lemma": "不客气"
+    },
+    {
+      "term": "再见",
+      "meaning": "chao, adiós",
+      "exampleTerm": "再见，明天见！",
+      "exampleMeaning": "¡Chao, nos vemos mañana!",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "zàijiàn",
+        "examplePinyin": "Zàijiàn, míngtiān jiàn!"
+      },
+      "lemma": "再见"
+    },
+    {
+      "term": "妈妈",
+      "meaning": "la mamá",
+      "exampleTerm": "我妈妈是老师。",
+      "exampleMeaning": "Mi mamá es profesora.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "māma",
+        "examplePinyin": "Wǒ māma shì lǎoshī."
+      },
+      "lemma": "妈妈"
+    },
+    {
+      "term": "爸爸",
+      "meaning": "el papá",
+      "exampleTerm": "这是我爸爸。",
+      "exampleMeaning": "Este es mi papá.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "bàba",
+        "examplePinyin": "Zhè shì wǒ bàba."
+      },
+      "lemma": "爸爸"
+    },
+    {
+      "term": "朋友",
+      "meaning": "el amigo, la amiga",
+      "exampleTerm": "他是我的朋友。",
+      "exampleMeaning": "Él es mi amigo.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "péngyou",
+        "examplePinyin": "Tā shì wǒ de péngyou."
+      },
+      "lemma": "朋友"
+    },
+    {
+      "term": "老师",
+      "meaning": "el profesor, la profesora",
+      "exampleTerm": "老师好！",
+      "exampleMeaning": "¡Hola, profe!",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "lǎoshī",
+        "examplePinyin": "Lǎoshī hǎo!"
+      },
+      "lemma": "老师"
+    },
+    {
+      "term": "家",
+      "meaning": "la casa, la familia",
+      "exampleTerm": "我今天在家。",
+      "exampleMeaning": "Hoy estoy en la casa.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "jiā",
+        "examplePinyin": "Wǒ jīntiān zài jiā."
+      },
+      "lemma": "家"
+    },
+    {
+      "term": "桌子",
+      "meaning": "la mesa",
+      "exampleTerm": "桌子很大。",
+      "exampleMeaning": "La mesa es grande.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "zhuōzi",
+        "examplePinyin": "Zhuōzi hěn dà."
+      },
+      "lemma": "桌子"
+    },
+    {
+      "term": "椅子",
+      "meaning": "la silla",
+      "exampleTerm": "这是我的椅子。",
+      "exampleMeaning": "Esta es mi silla.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "yǐzi",
+        "examplePinyin": "Zhè shì wǒ de yǐzi."
+      },
+      "lemma": "椅子"
+    },
+    {
+      "term": "电视",
+      "meaning": "la tele, la televisión",
+      "exampleTerm": "我爱看电视。",
+      "exampleMeaning": "Me encanta ver tele.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "diànshì",
+        "examplePinyin": "Wǒ ài kàn diànshì."
+      },
+      "lemma": "电视"
+    },
+    {
+      "term": "水",
+      "meaning": "el agua",
+      "exampleTerm": "请给我一杯水。",
+      "exampleMeaning": "Dame un vaso de agua, por favor.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "shuǐ",
+        "examplePinyin": "Qǐng gěi wǒ yī bēi shuǐ."
+      },
+      "lemma": "水"
+    },
+    {
+      "term": "茶",
+      "meaning": "el té",
+      "exampleTerm": "我很喜欢中国茶。",
+      "exampleMeaning": "Me gusta mucho el té chino.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "chá",
+        "examplePinyin": "Wǒ hěn xǐhuan Zhōngguó chá."
+      },
+      "lemma": "茶"
+    },
+    {
+      "term": "米饭",
+      "meaning": "el arroz",
+      "exampleTerm": "我喜欢吃米饭。",
+      "exampleMeaning": "Me gusta comer arroz.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "mǐfàn",
+        "examplePinyin": "Wǒ xǐhuan chī mǐfàn."
+      },
+      "lemma": "米饭"
+    },
+    {
+      "term": "苹果",
+      "meaning": "la manzana",
+      "exampleTerm": "这个苹果很好吃。",
+      "exampleMeaning": "Esta manzana está rica.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "píngguǒ",
+        "examplePinyin": "Zhège píngguǒ hěn hǎochī."
+      },
+      "lemma": "苹果"
+    },
+    {
+      "term": "是",
+      "meaning": "ser",
+      "exampleTerm": "我是智利人。",
+      "exampleMeaning": "Soy chilena.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "shì",
+        "examplePinyin": "Wǒ shì Zhìlìrén."
+      },
+      "lemma": "是"
+    },
+    {
+      "term": "吃",
+      "meaning": "comer",
+      "exampleTerm": "你吃饭了吗？",
+      "exampleMeaning": "¿Ya comiste?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "chī",
+        "examplePinyin": "Nǐ chīfàn le ma?"
+      },
+      "lemma": "吃"
+    },
+    {
+      "term": "喝",
+      "meaning": "tomar, beber",
+      "exampleTerm": "你喝茶吗？",
+      "exampleMeaning": "¿Tomas té?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "hē",
+        "examplePinyin": "Nǐ hē chá ma?"
+      },
+      "lemma": "喝"
+    },
+    {
+      "term": "去",
+      "meaning": "ir",
+      "exampleTerm": "我去商店。",
+      "exampleMeaning": "Voy a la tienda.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "pinyin": "qù",
+        "examplePinyin": "Wǒ qù shāngdiàn."
+      },
+      "lemma": "去"
+    }
+  ]
+}

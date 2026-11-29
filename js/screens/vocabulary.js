@@ -48,12 +48,12 @@ function speakerIcon() {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Textos de Palabras que nombran el idioma (con francés, los mismos de index.html)
-export function vocabTexts({ name, deck }) {
+export function vocabTexts({ name, deck, termLabel, searchLabel }) {
   const lower = name.toLowerCase();
   return {
-    term: `${name} (con artículo si es sustantivo)`,
+    term: termLabel ?? `${name} (con artículo si es sustantivo)`,
     example: `Ejemplo en ${lower} (opcional)`,
-    search: `Buscar en ${lower} o español`,
+    search: searchLabel ?? `Buscar en ${lower} o español`,
     deck: deck ? `Añadir ${deck.name}` : null,
   };
 }
@@ -62,7 +62,7 @@ export function vocabTexts({ name, deck }) {
 export function vocabStartText({ deck }) {
   const count = deck?.name.match(/^\d+/)?.[0];
   if (!count) return 'Añade las tuyas para empezar.';
-  const level = deck.name.match(/palabras (\S+)$/)?.[1] ?? 'A1';
+  const level = deck.name.match(/palabras (.+)$/)?.[1] ?? 'A1';
   return `Empieza con ${count} palabras frecuentes de nivel ${level} o añade las tuyas.`;
 }
 
@@ -91,10 +91,20 @@ export function genderName(language, gender) {
   return field.options.find((option) => option.value === (gender ?? ''))?.label.toLowerCase() ?? 'sin género';
 }
 
-// Líneas extra de la palabra: un campo de texto con valor (p. ej. el plural alemán)
+// Lectura (pinyin) de la palabra y del ejemplo; null si el idioma no la tiene o está vacía
+export function readingOf(language, word) {
+  const value = (key) => (key && word.fields?.[key]) || null;
+  return { term: value(language.reading?.term), example: value(language.reading?.example) };
+}
+
+// Dónde va un campo del idioma en el formulario: con los del idioma o junto al ejemplo
+export const fieldPlacement = (field) => field.placement ?? 'lang';
+
+// Líneas extra de la palabra: un campo de texto con valor (p. ej. el plural alemán); sin los de lectura
 export function extraLines(language, word) {
+  const reading = Object.values(language.reading ?? {});
   return language.formFields
-    .filter((field) => field.kind === 'text' && word.fields?.[field.key])
+    .filter((field) => field.kind === 'text' && !reading.includes(field.key) && word.fields?.[field.key])
     .map((field) => ({ label: field.display ?? field.label, value: word.fields[field.key] }));
 }
 
@@ -121,15 +131,25 @@ export function importLangNote({ inUse, fileLang, activeLang, n, target }) {
 }
 
 // Campo de texto del idioma (p. ej. el plural alemán)
-function textField(field, htmlLang) {
+// Los campos de lectura (pinyin) llevan su propio lang; con pista, el input la enlaza antes del error
+export const READING_LANG = 'zh-Latn-pinyin';
+function textField(field, htmlLang, isReading = false) {
+  const describedBy = field.hint ? `hint-${field.key} error-${field.key}` : `error-${field.key}`;
   return el('div', { className: 'field' }, [
     el('label', { text: field.label, attrs: { for: `form-${field.key}` } }),
     el('input', { attrs: {
-      type: 'text', id: `form-${field.key}`, name: field.key, lang: htmlLang, autocapitalize: 'none', autocorrect: 'off',
-      spellcheck: 'false', autocomplete: 'off', 'aria-describedby': `error-${field.key}`,
+      type: 'text', id: `form-${field.key}`, name: field.key, lang: isReading ? READING_LANG : htmlLang, autocapitalize: 'none', autocorrect: 'off',
+      spellcheck: 'false', autocomplete: 'off', 'aria-describedby': describedBy,
     } }),
+    ...(field.hint ? [el('p', { className: 'hint', text: field.hint, attrs: { id: `hint-${field.key}` } })] : []),
     el('p', { className: 'field-error', attrs: { id: `error-${field.key}`, hidden: '' } }),
   ]);
+}
+
+// Rellena un párrafo de lectura con textContent; lo oculta si no hay texto
+export function fillReading(node, text) {
+  node.textContent = text ?? '';
+  node.hidden = !text;
 }
 
 // Grupo de opciones de un campo del idioma, con el mismo HTML que tenía el género
@@ -179,13 +199,17 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
   // --- Textos, campos y lang del idioma activo (con francés, todo igual que en index.html) ---
   const texts = vocabTexts(language);
   const langFields = language.formFields.map((field) => field.key);
-  const FORM_FIELDS = ['fr', 'es', ...langFields, 'category', 'exampleFr', 'exampleEs'];
+  const keysAt = (place) => language.formFields.filter((field) => fieldPlacement(field) === place).map((field) => field.key);
+  const FORM_FIELDS = ['fr', 'es', ...keysAt('lang'), 'category', 'exampleFr', ...keysAt('example'), 'exampleEs']; // orden de pantalla
   const choiceKeys = language.formFields.filter((field) => field.kind === 'choice').map((field) => field.key);
   const isChoice = (field) => choiceKeys.includes(field);
   $('label[for="form-fr"]', form).textContent = texts.term;
   $('label[for="form-example-fr"]', form).textContent = texts.example;
   $('label[for="vocab-search"]').textContent = texts.search;
-  $('#form-lang-fields', form).replaceChildren(...language.formFields.map((field) => (field.kind === 'choice' ? choiceFieldset(field) : textField(field, language.htmlLang))));
+  const readingKeys = Object.values(language.reading ?? {});
+  const fieldNode = (field) => (field.kind === 'choice' ? choiceFieldset(field) : textField(field, language.htmlLang, readingKeys.includes(field.key)));
+  $('#form-lang-fields', form).replaceChildren(...language.formFields.filter((field) => fieldPlacement(field) === 'lang').map(fieldNode));
+  $('#form-example-fields', form).replaceChildren(...language.formFields.filter((field) => fieldPlacement(field) === 'example').map(fieldNode));
   genderSelect.closest('.field').hidden = !hasGenderField(language);
   // Opciones del filtro según el idioma; se conserva la elegida si sigue existiendo
   const keptGender = genderSelect.value;
@@ -195,7 +219,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
   // Sin mazo: no se ofrece y «Añadir palabra» pasa a ser la acción principal del bloque de inicio
   $('.vocab-start-deck-text', startBlock).textContent = vocabStartText(language);
   if (!language.deck) $('#vocab-start-add').classList.replace('button-secondary', 'button-primary');
-  for (const node of [...detail.querySelectorAll('[lang]'), ...form.querySelectorAll('[lang]')]) node.setAttribute('lang', language.htmlLang);
+  for (const node of [...detail.querySelectorAll(`[lang]:not([lang="${READING_LANG}"])`), ...form.querySelectorAll(`[lang]:not([lang="${READING_LANG}"])`)]) node.setAttribute('lang', language.htmlLang);
 
   // --- Avisos y mensajes ---
   function showNotice(title, text = '') {
@@ -268,9 +292,11 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
     if (word.category) meta.append(el('span', { text: word.category }));
     if (word.needsReview) meta.append(el('span', { className: 'tag-review', text: 'Revisar' }));
 
+    const reading = readingOf(language, word).term;
     const open = el('button', { className: 'word-open', attrs: { type: 'button' } }, [
       el('span', { className: 'word-text' }, [
         el('span', { className: 'word-fr', text: word.term, attrs: { lang: language.htmlLang } }),
+        ...(reading ? [el('span', { className: 'word-reading', text: reading, attrs: { lang: READING_LANG } })] : []),
         el('span', { className: 'word-es', text: word.meaning }),
         meta,
       ]),
@@ -315,6 +341,9 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
   function openDetail(word, opener) {
     currentWord = word;
     $('#detail-fr').textContent = word.term;
+    const reading = readingOf(language, word);
+    fillReading($('.detail-reading', detail), reading.term);
+    fillReading($('.example-reading', detail), word.exampleTerm ? reading.example : null);
     $('.detail-es', detail).textContent = word.meaning;
     $('.detail-meta', detail).replaceChildren(
       el('span', { text: wordMeta(language, word) }),

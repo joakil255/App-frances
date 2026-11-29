@@ -148,3 +148,16 @@ test('el mensaje sin voz usa el adjetivo del idioma', () => {
     'Este dispositivo no tiene voz italiana.');
   assert.equal(modeStatus({ words, hasVoice: false }).dictation.reason, 'Este dispositivo no tiene voz francesa.');
 });
+
+test('modeStatus con modes y languageName bloquea los modos que faltan', () => {
+  const status = modeStatus({ words: makeWords(6), hasVoice: true, modes: ['choice'], languageName: 'Chino' });
+  assert.deepEqual(status.choice, { available: true, reason: null });
+  assert.deepEqual(status.write, { available: false, reason: 'Llega pronto en chino.' });
+  assert.deepEqual(status.dictation, { available: false, reason: 'Llega pronto en chino.' });
+});
+
+test('modeStatus sin modes se comporta como hoy', () => {
+  const status = modeStatus({ words: makeWords(6), hasVoice: true });
+  assert.deepEqual(status.write, { available: true, reason: null });
+  assert.deepEqual(status.dictation, { available: true, reason: null });
+});

@@ -24,3 +24,15 @@ export function createLangPrefs(backend, { codes, fallback }) {
     },
   };
 }
+
+// Teléfono nuevo: sin palabras ni idioma guardados. Si leer falla (almacenamiento bloqueado), no se pregunta.
+export function needsFirstChoice(backend) {
+  try {
+    return backend.getItem('app-frances') === null && backend.getItem(LANG_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+// Las 60 palabras iniciales son de francés; con otro idioma se empieza sin palabras
+export const initialWordsFor = (code, initialWords) => (code === 'fr' ? initialWords : []);
