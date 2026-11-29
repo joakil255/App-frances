@@ -9,6 +9,7 @@ import { localDate, addDays } from '../lib/dates.js';
 import { ANSWERS, newCard, review, previewDays, directionOf } from '../lib/scheduler.js';
 import { buildQueue, countDueOn } from '../lib/queue.js';
 import { playWord } from './voice.js';
+import { extraLines, fillExtraLines } from './vocabulary.js';
 
 const ALGORITHM_NAMES = { sm2: 'SM-2 simplificado', leitner: 'Leitner' };
 const ANSWER_NAMES = { again: 'Otra vez', hard: 'Difícil', good: 'Bien', easy: 'Fácil' };
@@ -146,6 +147,7 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
 
     $('.study-fr', back).textContent = word.term;
     $('.study-es', back).textContent = word.meaning;
+    fillExtraLines($('.study-extra', back), extraLines(language, word), language.htmlLang);
     $('.study-example', back).hidden = !word.exampleTerm;
     $('.study-example-fr', back).textContent = word.exampleTerm || '';
     $('.study-example-es', back).textContent = word.exampleMeaning || '';

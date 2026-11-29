@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
+import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
-import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote } from '../js/screens/vocabulary.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { quizTexts } from '../js/screens/quiz.js';
 
@@ -166,4 +167,44 @@ test('sin voz del idioma, el quiz no muestra los botones de escuchar', () => {
   const quiz = source('quiz');
   assert.match(quiz, /promptListen\.hidden = mode !== 'choice' \|\| voiceReady === false;/);
   assert.match(quiz, /\$\('#quiz-feedback-listen'\)\.hidden = mode === 'choice' \|\| voiceReady === false;/);
+});
+
+const FILTER_FR = [
+  { value: 'all', label: 'Todos' }, { value: 'm', label: 'Masculino' },
+  { value: 'f', label: 'Femenino' }, { value: 'none', label: 'Sin género' },
+];
+
+test('genderFilterOptions: francés e italiano como index.html; alemán agrega Neutro', () => {
+  assert.deepEqual(genderFilterOptions(french), FILTER_FR);
+  assert.deepEqual(genderFilterOptions(italian), FILTER_FR);
+  assert.deepEqual(genderFilterOptions(german), [
+    FILTER_FR[0], FILTER_FR[1], FILTER_FR[2], { value: 'n', label: 'Neutro' }, FILTER_FR[3],
+  ]);
+  assert.deepEqual(genderFilterOptions({ formFields: [] }), []);
+});
+
+test('genderName: etiqueta en minúsculas; null es «sin género»; sin campo, null', () => {
+  assert.equal(genderName(french, 'm'), 'masculino');
+  assert.equal(genderName(french, null), 'sin género');
+  assert.equal(genderName(german, 'n'), 'neutro');
+  assert.equal(genderName({ formFields: [] }, 'm'), null);
+});
+
+test('extraLines: un elemento por campo de texto con valor', () => {
+  assert.deepEqual(extraLines(french, { fields: { gender: 'm' } }), []);
+  assert.deepEqual(extraLines(german, { fields: { gender: 'n', plural: 'die Häuser' } }), [{ label: 'Plural', value: 'die Häuser' }]);
+  assert.deepEqual(extraLines(german, { fields: { gender: 'n', plural: null } }), []);
+  assert.deepEqual(extraLines(german, {}), []);
+});
+
+test('wordMeta: la ficha francesa sigue diciendo «masculino · Comida»', () => {
+  assert.equal(wordMeta(french, { fields: { gender: 'm' }, category: 'Comida' }), 'masculino · Comida');
+  assert.equal(wordMeta(french, { fields: { gender: null }, category: '' }), 'sin género');
+  assert.equal(wordMeta(german, { fields: { gender: 'n' }, category: 'Casa' }), 'neutro · Casa');
+  assert.equal(wordMeta({ formFields: [] }, { category: 'Casa' }), 'Casa');
+});
+
+test('vocabStartText toma nivel y número del nombre del mazo', () => {
+  assert.equal(vocabStartText({ deck: { name: '100 palabras A1' } }), 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.equal(vocabStartText({ deck: { name: '20 palabras A1-A2' } }), 'Empieza con 20 palabras frecuentes de nivel A1-A2 o añade las tuyas.');
 });

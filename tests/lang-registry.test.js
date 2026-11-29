@@ -62,7 +62,7 @@ test('getLanguage devuelve el idioma o null', () => {
 });
 
 test('el registro lista los códigos', () => {
-  assert.deepEqual(languageRegistry.codes(), ['fr', 'it']);
+  assert.deepEqual(languageRegistry.codes(), ['fr', 'it', 'de']);
   assert.equal(languageRegistry.get('fr'), french);
 });
 

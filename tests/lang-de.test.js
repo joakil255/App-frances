@@ -130,3 +130,21 @@ test('csv del alemán', () => {
 test('el francés no cambia', () => {
   assert.equal(french.checkAnswer('ete', 'été', T).formHint, undefined);
 });
+
+// Editar una palabra alemana y vaciar el plural guarda plural: null
+test('vaciar el plural al editar guarda null', async () => {
+  const { createWordStore } = await import('../js/lib/storage.js');
+  const { languageRegistry } = await import('../js/lang/index.js');
+  const data = new Map();
+  const backend = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
+  let n = 0;
+  const store = createWordStore(backend, { initialWords: [], languages: languageRegistry, makeId: () => `id-${++n}` });
+  await store.load();
+  const base = { lang: 'de', term: 'das Haus', meaning: 'la casa', category: '', exampleTerm: '', exampleMeaning: '', needsReview: false };
+  const first = await store.saveWord({ ...base, fields: { gender: 'n', plural: 'die Häuser' } });
+  assert.equal(first.ok, true);
+  assert.equal(first.word.fields.plural, 'die Häuser');
+  const second = await store.saveWord({ ...base, fields: { gender: 'n', plural: '' } }, first.word.id);
+  assert.equal(second.ok, true);
+  assert.equal(second.word.fields.plural, null);
+});
