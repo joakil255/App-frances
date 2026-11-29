@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { italian, normalizeItalianWord } from '../js/lang/it.js';
+import { validateWord } from '../js/lib/words.js';
 
 const NO_ACCENTS = { requireAccents: false };
 const ACCENTS = { requireAccents: true };
@@ -21,10 +22,31 @@ test('normalizeItalianWord deja el apóstrofo recto y sin espacios', () => {
   assert.equal(normalizeItalianWord('lʼ amico'), "l'amico");
 });
 
+test('normalizeItalianWord: elisión (tras consonante) pega la palabra siguiente', () => {
+  for (const [input, expected] of [
+    ["l’ amico", "l'amico"], ["un' amica", "un'amica"], ["dell' acqua", "dell'acqua"],
+    ['quest’ anno', "quest'anno"], ["l ' amico", "l'amico"],
+  ]) assert.equal(normalizeItalianWord(input), expected);
+});
+
+test('normalizeItalianWord: truncamiento (tras vocal) conserva el espacio', () => {
+  assert.equal(normalizeItalianWord("un po' di pane"), "un po' di pane");
+  assert.equal(normalizeItalianWord('un po’ di pane'), "un po' di pane");
+  assert.equal(normalizeItalianWord("da' retta"), "da' retta");
+});
+
+test('«un po\' di pane» sobrevive a validateWord y a las claves', () => {
+  const { word } = validateWord({ lang: 'it', term: "un po' di pane", meaning: 'un poco de pan', fields: {} }, { language: italian });
+  assert.equal(word.term, "un po' di pane");
+  assert.equal(italian.duplicateKey("un po' di pane"), "un po' di pane");
+  assert.equal(italian.lemmaOf("un po' di pane", { gender: null }), "un po' di pane");
+  assert.equal(italian.sortKey("un po' di pane"), "po' di pane"); // «un» se ignora al ordenar
+});
+
 test('con género, la palabra necesita artículo', () => {
   assert.equal(
     italian.validateFields('amico', { gender: 'm' }).term,
-    "Con género, escribe el artículo: il, lo, l', i, gli, le, un, uno, una o un'.",
+    "Con género, escribe el artículo: il, lo, i, gli, un, uno (masculinos); la, le, una, un' (femeninos) o l'.",
   );
 });
 
