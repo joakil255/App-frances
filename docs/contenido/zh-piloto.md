@@ -1,8 +1,8 @@
 # Mazo piloto de chino: 20 palabras HSK 1
 
-**Estado: Aprobado el 2026-11-29**, con todas las filas REVISAR conservadas tal como están escritas.
+**Estado: Aprobado por el usuario el 2026-11-29**, con todas las filas REVISAR conservadas tal como están escritas.
 
-Antes de aprobar se revisó cada pinyin y su tono en un diccionario, por ejemplo Pleco, comparando sílaba por sílaba (la letra, la marca del tono y si la sílaba va sin marca). Se hizo porque ninguno de los dos habla chino con fluidez, y un tono mal aprendido cuesta mucho más corregirlo después que aprender una palabra que falta.
+Antes de aprobar se pidió comparar cada pinyin y su tono con un diccionario, por ejemplo Pleco, sílaba por sílaba (la letra, la marca del tono y si la sílaba va sin marca). Se pidió porque ninguno de los dos habla chino con fluidez, y un tono mal aprendido cuesta mucho más corregirlo después que aprender una palabra que falta. El documento se aprobó el 2026-11-29; no quedó registrado si se hizo esa comparación.
 
 Este documento es el mazo inicial de chino (mandarín de China continental, caracteres simplificados). Al aprobarlo, se convirtió en el archivo `data/zh-deck.json`: en Palabras, con el chino como idioma activo, aparece el botón «Añadir 20 palabras HSK 1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
 
@@ -92,7 +92,7 @@ Cómo funcionan los cambios de tono (válido para todo el mazo):
 
 - «不» (bù) se pronuncia «bú» solo delante de un 4.º tono: «不客气» (bú kèqi), «不是» (bú shì). Delante de los otros tonos se dice «bù». En el pinyin del mazo siempre va «bù».
 - «一» (yī) se pronuncia «yì» delante de los tonos 1.º, 2.º y 3.º (一杯, yì bēi) y «yí» delante de un 4.º tono (一个, yí ge). Cuando se cuenta (uno, dos, tres) o va al final, se dice «yī». En el pinyin del mazo siempre va «yī».
-- Dos terceros tonos seguidos: el primero se pronuncia como 2.º tono. «你好» se dice «ní hǎo», aunque se escribe «nǐ hǎo». Esto pasa en «你好», «我很喜欢» (wǒ hěn xǐhuan) y en las otras frases con varias sílabas en 3.er tono seguidas («qǐng gěi wǒ», «hěn hǎochī»). No lleva la marca REVISAR porque es una regla general, pero conviene escucharlo con la voz de la app. Con tres terceros tonos seguidos, la forma de decirlo depende de cómo se agrupan las palabras; no hace falta aprenderlo todavía.
+- Dos terceros tonos seguidos: el primero se pronuncia como 2.º tono. «你好» se dice «ní hǎo», aunque se escribe «nǐ hǎo». Esto pasa en «你好», «我很喜欢» (wǒ hěn xǐhuan), «我喜欢吃米饭» (Wǒ xǐhuan) y en las otras frases con varias sílabas en 3.er tono seguidas («qǐng gěi wǒ», «hěn hǎochī»). No lleva la marca REVISAR porque es una regla general, pero conviene escucharlo con la voz de la app. Con tres terceros tonos seguidos, la forma de decirlo depende de cómo se agrupan las palabras; no hace falta aprenderlo todavía.
 
 Otras cosas que conviene mirar, aunque no llevan la marca:
 
