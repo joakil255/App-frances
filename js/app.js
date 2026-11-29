@@ -153,7 +153,7 @@ initVocabulary({
   .then(() => Promise.all([
     initQuiz({ wordStore, studyStore, synth, language }),
     Promise.all([textsLoaded, buildLoaded]).then(() => {
-      initBackup({ wordStore, studyStore, textStore, buildStore, backend });
+      initBackup({ wordStore, studyStore, textStore, buildStore, backend, languages: languageRegistry });
       practice = initPractice({ wordStore, studyStore, textStore, language });
       if (currentId === 'practice') practice.refresh();
     }),

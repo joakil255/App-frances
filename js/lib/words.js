@@ -33,13 +33,6 @@ export function fromLegacyWord(old) {
   };
 }
 
-// Inversa de fromLegacyWord, para los formatos de archivo que aún no cambian.
-// TEMPORAL: se quita cuando las Tareas 3 y 5 cambien la exportación y la copia.
-export function toLegacyWord(word) {
-  const { term, meaning, exampleTerm, exampleMeaning, fields, ...rest } = word;
-  return { fr: term, es: meaning, exampleFr: exampleTerm, exampleEs: exampleMeaning, gender: fields?.gender ?? null, ...rest };
-}
-
 function cleanWord(input, language) {
   const word = {};
   for (const field of TEXT_FIELDS) word[field] = normalizeText(input[field]);

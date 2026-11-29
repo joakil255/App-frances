@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeText, validateWord, searchKey, sortWords, filterWords, categoriesOf, fromLegacyWord, toLegacyWord, wordsOfLang,
+  normalizeText, validateWord, searchKey, sortWords, filterWords, categoriesOf, fromLegacyWord, wordsOfLang,
 } from '../js/lib/words.js';
 import { french, duplicateKey, lemmaOf } from '../js/lang/fr.js';
 import { fake } from './helpers/fake-language.js';
@@ -271,12 +271,20 @@ test('fromLegacyWord no deja claves del formato viejo', () => {
   for (const key of ['fr', 'es', 'exampleFr', 'exampleEs', 'gender']) assert.equal(key in converted, false, key);
 });
 
-test('toLegacyWord es la inversa de fromLegacyWord', () => {
+// Antes comprobaba toLegacyWord(fromLegacyWord(old)) === old; toLegacyWord ya no existe (la copia v7 guarda
+// el esquema 3). Se mantiene lo que protegía: fromLegacyWord no pierde ningún dato de la palabra v2.
+test('fromLegacyWord no pierde ningún dato de una palabra v2 completa', () => {
   const old = {
     id: 'w1', fr: "l'école", es: 'la escuela', exampleFr: 'Je vais à l’école.', exampleEs: 'Voy a la escuela.',
     category: 'Casa', gender: 'f', needsReview: true, lang: 'fr', lemma: 'école', createdAt: 'c', updatedAt: 'u',
   };
-  assert.deepEqual(toLegacyWord(fromLegacyWord(old)), old);
+  const converted = fromLegacyWord(old);
+  assert.deepEqual(converted, {
+    id: 'w1', term: "l'école", meaning: 'la escuela', exampleTerm: 'Je vais à l’école.', exampleMeaning: 'Voy a la escuela.',
+    category: 'Casa', fields: { gender: 'f' }, needsReview: true, lang: 'fr', lemma: 'école', createdAt: 'c', updatedAt: 'u',
+  });
+  // Mismo número de datos: cada campo viejo tiene exactamente uno nuevo
+  assert.equal(Object.keys(converted).length, Object.keys(old).length);
 });
 
 test('con language null, validateWord da errors.lang', () => {
