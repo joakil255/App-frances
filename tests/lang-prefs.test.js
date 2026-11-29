@@ -53,3 +53,19 @@ test('guardar con la memoria llena lanza un StorageError de cuota', () => {
   backend.failSet = Object.assign(new Error('lleno'), { name: 'QuotaExceededError' });
   assert.throws(() => createLangPrefs(backend, options).save('xx'), (error) => error instanceof StorageError && error.code === 'quota');
 });
+
+import { needsFirstChoice, initialWordsFor } from '../js/lib/lang-prefs.js';
+
+test('needsFirstChoice: solo con un teléfono sin datos ni idioma guardado', () => {
+  assert.equal(needsFirstChoice(new MemoryStorage()), true);
+  assert.equal(needsFirstChoice(new MemoryStorage({ 'app-frances': '[]' })), false);
+  assert.equal(needsFirstChoice(new MemoryStorage({ [LANG_KEY]: 'fr' })), false);
+  const blocked = { getItem() { throw new Error('bloqueado'); } };
+  assert.equal(needsFirstChoice(blocked), false);
+});
+
+test('initialWordsFor: las 60 palabras solo con francés', () => {
+  const words = [{ term: 'a' }];
+  assert.equal(initialWordsFor('fr', words), words);
+  assert.deepEqual(initialWordsFor('zh', words), []);
+});

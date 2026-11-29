@@ -636,6 +636,17 @@
         <h1 class="plaque" tabindex="-1"><span class="line-dot" aria-hidden="true"></span><span id="french-only-title"></span></h1>
         <p class="notice" id="french-only-note">Por ahora, solo en francés.</p>
       </section>
+      <!-- Primer uso: solo se ve en un teléfono sin datos (js/screens/first-use.js) -->
+      <section id="screen-first-use" class="screen" hidden>
+        <h1 class="plaque" id="first-use-title" tabindex="-1"><span class="line-dot" aria-hidden="true"></span>¿Qué idioma estudias?</h1>
+        <div id="first-use-notice" class="notice" role="alert" tabindex="-1" hidden></div>
+        <fieldset class="field lang-picker">
+          <legend>Idioma que estudias</legend>
+          <div class="segmented" id="first-use-options"></div>
+        </fieldset>
+        <button type="button" class="button button-primary" id="first-use-start">Empezar</button>
+        <p class="first-use-note">Puedes cambiarlo después en Progreso › Datos y copia.</p>
+      </section>
     </main>
     <nav aria-label="Principal" class="nav">
       <p class="nav-brand" lang="fr">Français</p>

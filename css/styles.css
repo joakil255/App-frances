@@ -1551,3 +1551,8 @@ p.word-card-es { color: var(--text-muted); }
     max-width: 65ch;
   }
 }
+
+/* --- Primer uso --- */
+.nav[hidden] { display: none; }
+.first-use-note { margin-top: var(--space-3); color: var(--secondary-text); font-size: var(--size-sm); }
+#screen-first-use .button-primary { margin-top: var(--space-3); }
