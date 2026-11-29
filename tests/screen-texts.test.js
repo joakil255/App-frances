@@ -8,7 +8,7 @@ import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
 import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
-import { quizTexts } from '../js/screens/quiz.js';
+import { quizTexts, feedbackTitle } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -114,6 +114,8 @@ test('con francés, los textos del quiz son idénticos a los de hoy', () => {
       dictation: 'Oyes una frase en francés y la escribes.',
     },
     listen: 'Oír en francés',
+    exactLabel: 'Exigir acentos',
+    exactHelp: 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.',
   });
   for (const text of Object.values(texts.modes)) assert.ok(html.includes(`>${text}<`), text);
   assert.ok(html.includes(`>${texts.answer.write}<`));
@@ -126,6 +128,29 @@ test('con italiano, el quiz nombra el italiano', () => {
   assert.equal(texts.modes.writeName, 'Escribir en italiano');
   assert.equal(texts.modes.dictation, 'Oyes una frase en italiano y la escribes.');
   assert.equal(texts.listen, 'Oír en italiano');
+});
+
+test('el quiz trae la etiqueta y la ayuda de la casilla por idioma', () => {
+  for (const lang of [french, italian]) {
+    const texts = quizTexts(lang);
+    assert.equal(texts.exactLabel, 'Exigir acentos');
+    assert.ok(html.includes(`>${texts.exactLabel}<`));
+    assert.ok(html.includes(`>${texts.exactHelp}<`));
+  }
+  assert.equal(quizTexts(german).exactLabel, german.exactLabel);
+  assert.equal(quizTexts(german).exactHelp, german.exactHelp);
+});
+
+test('feedbackTitle nombra el aviso según el idioma', () => {
+  const fr = french.formHints;
+  assert.equal(feedbackTitle({ correct: true, accentOnly: true }, fr), 'Correcto, pero ojo con el acento');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true }, fr), 'Solo te falló el acento');
+  assert.equal(feedbackTitle({ correct: true, accentOnly: false }, fr), 'Correcto');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: false }, fr), 'Incorrecto');
+  const de = german.formHints;
+  assert.equal(feedbackTitle({ correct: true, accentOnly: true, formHint: 'case' }, de), 'Correcto, pero ojo con la mayúscula');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true, formHint: 'case' }, de), 'Solo te falló la mayúscula');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true, formHint: 'accent' }, de), 'Solo te falló la diéresis o la ß');
 });
 
 // --- Cableado (en el código de las pantallas) ---

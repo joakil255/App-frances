@@ -13,7 +13,7 @@ import { playWord, hasVoice } from './voice.js';
 const $ = (selector, root = document) => root.querySelector(selector);
 
 // Textos del quiz que nombran el idioma (con francés, los mismos de index.html)
-export function quizTexts({ name }) {
+export function quizTexts({ name, exactLabel, exactHelp }) {
   const lower = name.toLowerCase();
   return {
     prompt: { choice: name, write: 'Español', dictation: 'Dictado' },
@@ -25,13 +25,16 @@ export function quizTexts({ name }) {
       dictation: `Oyes una frase en ${lower} y la escribes.`,
     },
     listen: `Oír en ${lower}`,
+    exactLabel,
+    exactHelp,
   };
 }
 
 // Título de la respuesta: el símbolo es decoración; el texto dice el resultado
-function feedbackTitle({ correct, accentOnly }) {
-  if (correct) return accentOnly ? 'Correcto, pero ojo con el acento' : 'Correcto';
-  return accentOnly ? 'Solo te falló el acento' : 'Incorrecto';
+export function feedbackTitle({ correct, accentOnly, formHint }, formHints) {
+  const name = formHints[formHint ?? 'accent'];
+  if (correct) return accentOnly ? `Correcto, pero ojo con ${name}` : 'Correcto';
+  return accentOnly ? `Solo te falló ${name}` : 'Incorrecto';
 }
 
 function textEl(tag, text, { className, lang } = {}) {
@@ -70,6 +73,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   $('.quiz-mode-text', modeButton('write')).textContent = texts.modes.write;
   $('.quiz-mode-text', modeButton('dictation')).textContent = texts.modes.dictation;
   for (const button of [promptListen, $('#quiz-feedback-listen')]) button.setAttribute('aria-label', texts.listen);
+  $('label[for=quiz-require-accents]').textContent = texts.exactLabel;
+  $('#quiz-accents-help').textContent = texts.exactHelp;
   for (const node of question.querySelectorAll('[lang]')) node.setAttribute('lang', htmlLang);
 
   // null fuera de un quiz; si no: { mode, words, index, results, requireAccents, options, answered }
@@ -276,7 +281,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
 
     feedback.classList.toggle('is-correct', result.correct);
     const title = $('#quiz-feedback-title');
-    title.replaceChildren(textEl('span', result.correct ? '✓ ' : '✗ ', {}), document.createTextNode(feedbackTitle(result)));
+    title.replaceChildren(textEl('span', result.correct ? '✓ ' : '✗ ', {}), document.createTextNode(feedbackTitle(result, language.formHints)));
     title.firstChild.setAttribute('aria-hidden', 'true');
 
     const correctAnswer = $('#quiz-correct-answer');
