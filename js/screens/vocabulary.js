@@ -66,9 +66,10 @@ export function choiceInputs({ key, options }) {
 
 export const hasGenderField = (language) => language.formFields.some((field) => field.key === 'gender');
 
-// «Se añadirán N palabras a ‹Idioma›»: solo con más de un idioma en uso (null = aún sin cargar)
-export function importLangNote(inUse, n, target) {
-  if (!(inUse?.length > 1)) return null;
+// «Se añadirán N palabras a ‹Idioma›»: se dice si el archivo va a otro idioma que el activo
+// o si hay más de un idioma en uso (inUse null = aún sin cargar). Solo francés: no se ve.
+export function importLangNote({ inUse, fileLang, activeLang, n, target }) {
+  if (fileLang === activeLang && !(inUse?.length > 1)) return null;
   return n === 1 ? `Se añadirá 1 palabra a ${target}.` : `Se añadirán ${n} palabras a ${target}.`;
 }
 
@@ -451,7 +452,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
 
   // «source» es el botón que abrió la ventana: el foco vuelve a él al cerrarla
   let importSource = null;
-  // A qué idioma van las palabras: solo se dice si hay más de un idioma en uso
+  // A qué idioma van las palabras: se dice si va a otro idioma o si hay más de un idioma en uso
   const importLang = el('p', { className: 'import-lang', attrs: { hidden: '' } });
   $('.import-counts', importDialog).after(importLang);
   function showImportSummary(fileName, { ignoredColumns, lang }, plan, source) {
@@ -463,7 +464,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
       el('li', { text: `${plural(duplicates.length, 'ya existe', 'ya existen')} en tu lista` }),
       el('li', { text: `${plural(invalid.length, 'fila con errores', 'filas con errores')}` }),
     );
-    const note = importLangNote(getInUse(), newWords.length, languages.get(lang).name);
+    const note = importLangNote({ inUse: getInUse(), fileLang: lang, activeLang: language.code, n: newWords.length, target: languages.get(lang).name });
     importLang.textContent = note ?? '';
     importLang.hidden = note === null;
     const ignored = $('.import-ignored', importDialog);

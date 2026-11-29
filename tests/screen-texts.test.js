@@ -55,13 +55,22 @@ test('el filtro de género solo aparece si el idioma tiene el campo gender', () 
   assert.equal(hasGenderField(fake), false);
 });
 
-test('el aviso del idioma al importar sale solo con más de un idioma en uso', () => {
-  assert.equal(importLangNote(null, 3, 'Francés'), null); // aún sin cargar: como si solo hubiera uno
-  assert.equal(importLangNote([], 3, 'Francés'), null);
-  assert.equal(importLangNote(['fr'], 3, 'Francés'), null);
-  assert.equal(importLangNote(['fr', 'it'], 3, 'Francés'), 'Se añadirán 3 palabras a Francés.');
-  assert.equal(importLangNote(['fr', 'it'], 1, 'Francés'), 'Se añadirá 1 palabra a Francés.');
-  assert.equal(importLangNote(['fr', 'it'], 0, 'Italiano'), 'Se añadirán 0 palabras a Italiano.');
+test('el aviso del idioma al importar sale con más de un idioma en uso o si el archivo va a otro idioma (R9)', () => {
+  const note = (inUse, fileLang, activeLang, n = 3, target = 'Francés') => importLangNote({ inUse, fileLang, activeLang, n, target });
+  // (a) archivo fr, activo fr, solo fr en uso → oculto (quien usa solo francés no ve nada nuevo)
+  assert.equal(note(['fr'], 'fr', 'fr'), null);
+  // (b) archivo fr, activo it, solo it en uso → se ve
+  assert.equal(note(['it'], 'fr', 'it'), 'Se añadirán 3 palabras a Francés.');
+  // (c) archivo it, activo it, fr e it en uso → se ve
+  assert.equal(note(['fr', 'it'], 'it', 'it', 2, 'Italiano'), 'Se añadirán 2 palabras a Italiano.');
+  // (d) aún sin cargar (null), archivo fr, activo fr → oculto
+  assert.equal(note(null, 'fr', 'fr'), null);
+  // (e) aún sin cargar (null), archivo fr, activo it → se ve
+  assert.equal(note(null, 'fr', 'it'), 'Se añadirán 3 palabras a Francés.');
+  // Lista vacía y singular/plural
+  assert.equal(note([], 'fr', 'fr'), null);
+  assert.equal(note(['fr', 'it'], 'fr', 'fr', 1), 'Se añadirá 1 palabra a Francés.');
+  assert.equal(note(['it'], 'fr', 'it', 0), 'Se añadirán 0 palabras a Francés.');
 });
 
 // --- Estudiar ---
@@ -130,7 +139,7 @@ test('Estudiar pasa los valores de los botones de dirección tal cual a saveSett
 test('Palabras usa getInUse para el aviso del idioma y no la lista del registro', () => {
   const vocab = source('vocabulary');
   assert.doesNotMatch(vocab, /codes\(\)\.length/);
-  assert.match(vocab, /importLangNote\(getInUse\(\)/);
+  assert.match(vocab, /importLangNote\(\{ inUse: getInUse\(\), fileLang: lang, activeLang: language\.code/);
 });
 
 test('ninguna pantalla deja lang="fr" fijo en Palabras, Estudiar y Quiz', () => {
