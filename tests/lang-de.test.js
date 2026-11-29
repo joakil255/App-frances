@@ -106,7 +106,21 @@ test('checkAnswer', () => {
   assert.equal(c('die hauser', 'die Häuser', T).formHint, 'accent');
   assert.deepEqual(c('der Katze', 'die Katze', T), WRONG);
   assert.deepEqual(c('', 'der Hund', T), WRONG);
+  // ß y «ss» tecleado se tratan igual cuando falta la diéresis
+  const ACCENT = { correct: true, accentOnly: true, formHint: 'accent' };
+  assert.deepEqual(c('Das Madchen heisst Mia.', 'Das Mädchen heißt Mia.', T), ACCENT);
+  assert.deepEqual(c('Der Apfel ist sehr suss.', 'Der Apfel ist sehr süß.', T), ACCENT);
+  assert.deepEqual(c('die Fusse', 'die Füße', T), ACCENT);
+  assert.deepEqual(c('Grosse', 'Größe', T), ACCENT);
+  assert.deepEqual(c('Grosse', 'Größe', E), { ...ACCENT, correct: false });
   assert.deepEqual(c('der Hund.', 'der Hund', E), RIGHT);
+});
+
+test('plural: límite y artículo en cualquier caso', () => {
+  assert.equal(german.cleanFields({ gender: 'm', plural: 'DIE Hunde' }).plural, 'die Hunde');
+  const long = `die ${'A'.repeat(197)}`;
+  assert.equal(check('der Hund', 'm', long).errors.plural, undefined);
+  assert.equal(check('der Hund', 'm', `${long}A`).errors.plural, 'Máximo 200 caracteres.');
 });
 
 test('csv del alemán', () => {

@@ -6,6 +6,7 @@ import { normalizeAnswer, foldAccents } from '../lib/answer-check.js';
 const ARTICLE = /^(der|die|das)\s/i;
 const ARTICLE_GENDER = { der: 'm', die: 'f', das: 'n' };
 const GENDER_NAME = { m: 'masculino', f: 'femenino', n: 'neutro' };
+const MAX_LENGTH = 200;
 // El plural lleva «die» y una mayúscula
 const PLURAL = /^die \p{Lu}/u;
 
@@ -27,9 +28,9 @@ function parseGender(value) {
   return { value: null, problem: 'El género debe ser m, f, n o estar vacío.' };
 }
 
-// Plural: texto o vacío; «die» inicial en minúscula
+// Plural: texto o vacío; «die» inicial en minúscula (en cualquier caso)
 function cleanPlural(value) {
-  const text = normalizeText(value).replace(/^(die|Die)(?= )/, 'die');
+  const text = normalizeText(value).replace(/^die(?= )/i, 'die');
   return text === '' ? null : text;
 }
 
@@ -45,7 +46,8 @@ function checkGermanAnswer(typed, expected, { requireAccents }) {
   if (translit(answer) === translit(target)) return { correct: true, accentOnly: false };
   const warn = (formHint) => ({ correct: !requireAccents, accentOnly: true, formHint });
   if (translit(answer).toLowerCase() === translit(target).toLowerCase()) return warn('case');
-  const loose = (text) => foldAccents(text.toLowerCase().replace(/ß/g, 's'));
+  // ß y «ss» se igualan: «Madchen heisst» vale por «Mädchen heißt»
+  const loose = (text) => foldAccents(text.toLowerCase().replace(/ß|ss/g, 's'));
   if (loose(answer) === loose(target)) return warn('accent');
   return { correct: false, accentOnly: false };
 }
@@ -93,7 +95,8 @@ export const german = {
         }
       }
     }
-    if (plural && !PLURAL.test(plural)) errors.plural = 'El plural lleva «die» y mayúscula: die Häuser.';
+    if (plural && plural.length > MAX_LENGTH) errors.plural = 'Máximo 200 caracteres.';
+    else if (plural && !PLURAL.test(plural)) errors.plural = 'El plural lleva «die» y mayúscula: die Häuser.';
     return errors;
   },
   // Solo con género (sustantivo) pierde el artículo inicial; la mayúscula se conserva
