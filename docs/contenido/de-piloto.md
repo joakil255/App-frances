@@ -14,7 +14,7 @@ Cómo leer las tablas:
 - Las palabras sin género (saludos y verbos) llevan «—» en Género y en Plural, y no llevan artículo. Los verbos van en infinitivo y en minúscula.
 - Un sustantivo sin plural habitual lleva «—» en Plural, con su explicación en las notas (solo «das Wasser»).
 - El significado en español de cada sustantivo lleva también su artículo (la casa, el amigo).
-- Hay al menos un ejemplo de cada artículo: der (der Freund, der Tisch), die (die Frau, die Küche) y das (das Kind, das Haus). Hay palabras con diéresis (tschüss, das Mädchen, die Küche, die Häuser, die Äpfel) y con «ß» (tschüss, heißen, y en los ejemplos «groß» y «süß»).
+- Hay al menos un ejemplo de cada artículo: der (der Freund, der Tisch), die (die Frau, die Küche) y das (das Kind, das Haus). Hay palabras con diéresis (tschüss, das Mädchen, die Küche, die Häuser, die Äpfel) y con «ß» (heißen, y en los ejemplos «heißt», «groß» y «süß»; ojo: «tschüss» se escribe con «ss», no con «ß»).
 
 ## Entradas por categoría
 
