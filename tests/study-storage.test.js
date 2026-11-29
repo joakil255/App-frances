@@ -421,3 +421,10 @@ test('langOfEntry: el idioma de una entrada del historial', () => {
   assert.equal(langOfEntry({ direction: 'fr-es', lang: 'xx' }), 'xx');
   assert.equal(langOfEntry({ direction: 'rara' }), 'fr');
 });
+
+test('langOfEntry no falla con entradas que no son objetos (historial raro de una copia)', () => {
+  assert.equal(langOfEntry(null), 'fr');
+  assert.equal(langOfEntry(undefined), 'fr');
+  assert.equal(langOfEntry('x'), 'fr');
+  assert.equal(langOfEntry(5), 'fr');
+});

@@ -25,9 +25,10 @@ export function toStoredSettings(settings) {
   return withDirection(settings, STORED_OF_GENERIC);
 }
 
-// Idioma de una entrada del historial: las antiguas no lo guardan (las del quiz eran de francés)
+// Idioma de una entrada del historial: las antiguas no lo guardan (las del quiz eran de francés).
+// Una entrada que no es objeto (historial raro de una copia) cuenta como francés.
 export function langOfEntry(entry) {
-  return entry.lang ?? langOfDirection(entry.direction) ?? 'fr';
+  return entry?.lang ?? langOfDirection(entry?.direction) ?? 'fr';
 }
 
 // Devuelve { ok, errors, settings }; newPerDay puede llegar como texto del formulario.
