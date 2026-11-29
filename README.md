@@ -2,7 +2,7 @@
 
 Aplicación hecha con IA para aprender francés y programar un poco.
 
-Es una app web instalable (PWA) para estudiar francés de nivel A1; también tiene italiano y alemán como otros idiomas. Funciona en Chrome de Android y en el computador, también sin conexión. Tiene **tres destinos** en la barra: **Aprende**, **Practica** y **Progreso**.
+Es una app web instalable (PWA) para estudiar francés de nivel A1; también tiene italiano, alemán y chino (para leer y pronunciar) como otros idiomas. Funciona en Chrome de Android y en el computador, también sin conexión. Tiene **tres destinos** en la barra: **Aprende**, **Practica** y **Progreso**.
 
 - **Aprende** (`#/aprende`): «Repaso de hoy» (lo que toca ahora y la línea del día con tres estaciones: palabras, frases y lección) y las lecciones de **Construir frases** en un carrusel por nivel.
 - **Practica** (`#/practica`): baldosas hacia **Palabras** (tu lista, con búsqueda y pronunciación; importar y exportar están en Progreso › Datos y copia), **Estudiar** (tarjetas con repetición espaciada), **Quiz** (practicar con la app comprobando tus respuestas), **Leer** (historias cortas con cuestionario) y **Conversar** (chatear en francés con Claude, necesita conexión).
@@ -142,14 +142,14 @@ Las palabras se guardan **solo en este navegador** (`localStorage`). Si borras l
 
 Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos → Desde texto/CSV**, elige el archivo, pon **Origen del archivo: 65001 (UTF-8)** y **Delimitador: Coma**, y pulsa **Cargar**. Para volver a importarlo, guárdalo como **CSV UTF-8 (delimitado por comas)**. LibreOffice y Google Sheets lo abren directamente.
 
-## Idiomas: francés, italiano y alemán
+## Idiomas: francés, italiano, alemán y chino
 
 - **Cambiar de idioma:** Progreso › Datos y copia › Ajustes › «Idioma que estudias». Elige el idioma y toca **Cambiar idioma**: la app se recarga y vuelve a **Aprende**. No se borra nada.
 - **Cada teléfono el suyo:** el idioma que estudias se guarda en ese teléfono y no viaja en la copia de seguridad.
 - **Etiqueta en Aprende:** si ya usas más de un idioma, junto al título de Aprende aparece el nombre del idioma activo con una flecha (por ejemplo «Italiano ›»). Los lectores de pantalla dicen «Idioma: Italiano. Cambiar idioma». Al tocarla vas a Progreso, donde está el selector.
 - **Reglas del italiano:** los sustantivos llevan artículo (*il, lo, la, l', i, gli, le, un, uno, una, un'*) y el género es masculino o femenino (o sin género). Al oír una palabra se usa la voz en italiano del teléfono, si la tiene.
-- **Mazo de italiano:** con el italiano activo, Palabras ofrece **Añadir 20 palabras A1**; con el alemán, **Añadir 20 palabras A1-A2** (en francés ofrece las 100 de A1). Antes de confirmar se muestra el resumen, igual que al importar.
-- **Solo en francés, por ahora:** con el italiano o el alemán activo, en Aprende no aparecen las lecciones de Construir frases (se ve «Las lecciones y las frases, por ahora, solo en francés.»), y en Practica **Leer** y **Conversar** se ven desactivadas con el aviso «Por ahora, solo en francés.». Si abres una de esas direcciones a mano, la pantalla muestra ese aviso y un enlace para volver.
+- **Mazo de italiano:** con el italiano activo, Palabras ofrece **Añadir 20 palabras A1**; con el alemán, **Añadir 20 palabras A1-A2**; con el chino, **Añadir 20 palabras HSK 1** (en francés ofrece las 100 de A1). Antes de confirmar se muestra el resumen, igual que al importar.
+- **Solo en francés, por ahora:** con el italiano, el alemán o el chino activo, en Aprende no aparecen las lecciones de Construir frases (se ve «Las lecciones y las frases, por ahora, solo en francés.»), y en Practica **Leer** y **Conversar** se ven desactivadas con el aviso «Por ahora, solo en francés.». Si abres una de esas direcciones a mano, la pantalla muestra ese aviso y un enlace para volver.
 - **Progreso:** muestra una sección por cada idioma que usas. Con un solo idioma se ve como siempre.
 - **CSV en italiano:** columnas `italiano, espanol, ejemplo_italiano, ejemplo_espanol, genero`; solo `italiano` y `espanol` son obligatorias. `genero`: `m`, `f`, `masculino`, `femenino` o vacío.
 - **Reglas del alemán:** los sustantivos llevan artículo (*der, die, das*) y el género puede ser masculino, femenino, **neutro** (*das*) o sin género. Si eliges un género, el artículo debe coincidir (*der* con masculino, etc.).
@@ -161,6 +161,27 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 - **Mazo de alemán:** **Añadir 20 palabras A1-A2** en Palabras, con el resumen antes de confirmar. El archivo es `data/de-deck.json`.
 - **Voz del alemán:** al oír una palabra se usa la voz en alemán del teléfono, si la tiene.
 - **CSV en alemán:** columnas `aleman, espanol, ejemplo_aleman, ejemplo_espanol, categoria, genero, plural, revisar`; solo `aleman` y `espanol` son obligatorias. `genero`: `m`, `f`, `n`, `masculino`, `femenino`, `neutro` o vacío. `plural` es opcional; si lo escribes, debe empezar con «die» y una mayúscula (die Häuser).
+
+### Chino (mandarín): leer y pronunciar
+
+En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona está aquí; lo demás dice «Llega pronto en chino.».
+
+- **Caracteres:** la palabra se escribe en caracteres, **sin espacios** (si pones espacios, la app los quita). El formulario la llama «Caracteres».
+- **Pinyin (obligatorio):** es cómo se lee. Puedes escribirlo con tonos (*nǐ hǎo*) o con números: `ni3 hao3` se guarda como *nǐ hǎo* y `lv4` como *lǜ*. El `5`, o ningún número, es el tono neutro.
+- **Pinyin del ejemplo:** si la palabra tiene ejemplo, su pinyin es obligatorio («Pinyin del ejemplo», junto al ejemplo). También acepta números de tono.
+- **Buscar:** por caracteres, por pinyin con o sin tonos y con o sin espacios (`nihao` encuentra *nǐ hǎo*) o por el español.
+- **Orden:** la lista va por pinyin y, si es el mismo, por tono (del 1 al 4 y al final el neutro). En la lista y en la ficha de cada palabra se ve su pinyin.
+- **Estudiar:** el anverso de la tarjeta muestra **solo los caracteres**; al mostrar la respuesta aparece el pinyin debajo, junto con el español y el ejemplo.
+- **Voz:** al oír una palabra se usa la voz en chino de China (`zh-CN`) **si el teléfono la tiene**. Nunca se usa una voz en cantonés. Si solo hay una voz de Taiwán (`zh-TW`), se usa como última opción, aunque no sea la pedida.
+- **Quiz:** por ahora solo funciona **Elegir entre opciones**, y al responder muestra los caracteres y el pinyin. **Escribir** y **Dictado** dicen «Llega pronto en chino.». La casilla de exigir tonos no aparece.
+- **CSV en chino:** columnas `chino, espanol, ejemplo_chino, ejemplo_espanol, categoria, pinyin, ejemplo_pinyin, revisar`; solo `chino` y `espanol` son obligatorias en el archivo, pero cada fila necesita su `pinyin` (y `ejemplo_pinyin` si trae ejemplo); si falta, esa fila se marca con error.
+- **Mazo:** con el chino activo, Palabras ofrece **Añadir 20 palabras HSK 1**, con el resumen antes de confirmar. El archivo es `data/zh-deck.json`.
+
+### La primera vez que abres la app
+
+- Un teléfono **nuevo**, sin palabras ni idioma guardados, pregunta **«¿Qué idioma estudias?»** antes de mostrar nada más.
+- Si eliges un idioma que no es el francés, **no se cargan las 60 palabras iniciales en francés**: empiezas con la lista vacía.
+- Un teléfono que **ya tiene datos** nunca ve esta pregunta. El idioma se cambia después en Progreso › Datos y copia › Ajustes.
 
 ## Estudiar
 
@@ -508,7 +529,8 @@ index.html              página única con los tres destinos y sus pantallas
 sw.js                   service worker (caché para usar sin conexión)
 manifest.webmanifest    datos de instalación de la PWA
 css/styles.css          estilos (valores de DESIGN.md)
-js/app.js               arranque: navegación y registro del service worker
+js/app.js               entrada pequeña: revisa si es el primer uso, registra el service worker y muestra el aviso «Actualizar»
+js/main.js              la app en sí (navegación, pantallas y datos)
 js/lib/router.js        qué pantalla corresponde a cada dirección (#/…)
 js/update.js            aviso «Actualizar» para versiones nuevas
 js/screens/vocabulary.js pantalla Palabras (lista, ficha, formulario, importar/exportar)
@@ -543,12 +565,15 @@ js/data/initial-words.js lista inicial de 60 palabras
 js/lib/deck.js          carga del mazo A1 opcional
 js/lang/it.js           reglas del italiano (artículos, género, columnas del CSV, mazo)
 js/lang/de.js           reglas del alemán (der/die/das, plural, mayúsculas, ae/oe/ue/ss, CSV, mazo)
+js/lang/zh.js           reglas del chino (caracteres, pinyin con números, orden, CSV, mazo)
+js/screens/first-use.js pregunta «¿Qué idioma estudias?» del primer uso
 js/lib/in-use.js        qué idiomas ya usas (para la etiqueta y Progreso)
 js/screens/language-picker.js selector «Idioma que estudias» y etiqueta de Aprende
 js/screens/french-only.js aviso «Por ahora, solo en francés.»
 js/screens/progress-section.js una sección de Progreso por idioma
 data/it-deck.json       mazo de 20 palabras A1 de italiano
 data/de-deck.json       mazo de 20 palabras A1-A2 de alemán
+data/zh-deck.json       mazo de 20 palabras HSK 1 de chino
 data/a1-deck.json       mazo de 100 palabras A1 (formato de exportación de la app)
 fonts/                  fuentes .woff2 y sus licencias (SIL OFL)
 icons/                  iconos de la app
