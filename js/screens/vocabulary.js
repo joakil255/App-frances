@@ -59,6 +59,13 @@ export function vocabTexts({ name, deck }) {
   };
 }
 
+// Texto de inicio: el número sale del nombre del mazo («20 palabras A1»); sin mazo no promete ninguno
+export function vocabStartText({ deck }) {
+  const count = deck?.name.match(/^\d+/)?.[0];
+  if (!count) return 'Añade las tuyas para empezar.';
+  return `Empieza con ${count} palabras frecuentes de nivel A1 o añade las tuyas.`;
+}
+
 // Botones de opción de un campo «choice»: los mismos ids de siempre (form-gender-m, …; el valor vacío es «none»)
 export function choiceInputs({ key, options }) {
   return options.map(({ value, label }) => ({ id: `form-${key}-${value || 'none'}`, name: key, value, label }));
@@ -129,7 +136,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
   genderSelect.closest('.field').hidden = !hasGenderField(language);
   for (const id of ['#vocab-deck', '#vocab-start-deck']) $(id).textContent = texts.deck ?? '';
   // Sin mazo: no se ofrece y «Añadir palabra» pasa a ser la acción principal del bloque de inicio
-  $('.vocab-start-deck-text', startBlock).hidden = !language.deck;
+  $('.vocab-start-deck-text', startBlock).textContent = vocabStartText(language);
   if (!language.deck) $('#vocab-start-add').classList.replace('button-secondary', 'button-primary');
   for (const node of [...detail.querySelectorAll('[lang]'), ...form.querySelectorAll('[lang]')]) node.setAttribute('lang', language.htmlLang);
 

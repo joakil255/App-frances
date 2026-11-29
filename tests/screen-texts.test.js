@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
 import { fake } from './helpers/fake-language.js';
-import { vocabTexts, choiceInputs, hasGenderField, importLangNote } from '../js/screens/vocabulary.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { quizTexts } from '../js/screens/quiz.js';
 
@@ -30,6 +30,14 @@ test('con italiano, las etiquetas dicen el idioma y el botón del mazo muestra 2
     search: 'Buscar en italiano o español',
     deck: 'Añadir 20 palabras A1',
   });
+});
+
+test('texto de inicio de Palabras: francés igual que hoy, italiano con su número, sin mazo no promete mazo', () => {
+  const frText = vocabStartText(french);
+  assert.equal(frText, 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.ok(html.includes(`>${frText}<`));
+  assert.equal(vocabStartText(italian), 'Empieza con 20 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.equal(vocabStartText({ deck: null }), 'Añade las tuyas para empezar.');
 });
 
 test('choiceInputs da los mismos ids y valores que el grupo de género de hoy', () => {
