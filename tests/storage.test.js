@@ -460,6 +460,32 @@ test('las palabras v2 con campos ausentes migran a vacío, false y null y siguen
   assert.equal(result.words[1].lemma, 'merci');
 });
 
+// Una pestaña con la app vieja puede volver a guardar palabras v3 con schemaVersion 2
+const V3_WORD = {
+  id: 'v3-chat', lang: 'fr', term: 'le chat', meaning: 'el gato', exampleTerm: 'Le chat dort.', exampleMeaning: 'El gato duerme.',
+  category: 'Animales', needsReview: true, lemma: 'chat', fields: { gender: 'm' }, createdAt: AT, updatedAt: AT,
+};
+
+test('un documento v2 con palabras que ya son v3 no pierde ningún texto', async () => {
+  const backend = new MemoryStorage({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, words: [V3_WORD] }) });
+  const result = await makeStore(backend).load();
+  assert.equal(result.migrationError, null);
+  assert.deepEqual(result.words, [V3_WORD]);
+  assert.deepEqual(saved(backend), { schemaVersion: 3, words: [V3_WORD] });
+});
+
+test('un documento v2 que mezcla una palabra v2 y una v3 migra las dos bien', async () => {
+  const old = {
+    id: 'v2-ecole', fr: "l'école", es: 'la escuela', exampleFr: '', exampleEs: '', category: 'Casa', gender: 'f',
+    needsReview: false, lang: 'fr', lemma: 'école', createdAt: AT, updatedAt: AT,
+  };
+  const backend = new MemoryStorage({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, words: [old, V3_WORD] }) });
+  const result = await makeStore(backend).load();
+  assert.equal(result.migrationError, null);
+  assert.deepEqual(result.words, [migrated(old), V3_WORD]);
+  assert.deepEqual(saved(backend).words, [migrated(old), V3_WORD]);
+});
+
 test('las duplicadas son por idioma', async () => {
   const backend = new MemoryStorage();
   const store = makeStore(backend, { languages: registryWith(french, fake) });

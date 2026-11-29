@@ -2,10 +2,6 @@
 // Sin DOM. Nunca lanza: si no se puede leer o guardar, se trabaja sin caché.
 import { normalizeText } from './words.js';
 
-// Clave de la palabra: sin mayúsculas ni espacios de más y con apóstrofo recto («Aujourd’hui» = «aujourd'hui»).
-// Es la misma clave de antes de la Etapa 18, así las consultas ya guardadas se siguen encontrando.
-const wordKey = (word) => normalizeText(word).replace(/[’‘ʼ]/g, "'").replace(/\s*'\s*/g, "'").toLowerCase();
-
 export const LOOKUP_CACHE_KEY = 'app-frances-lookups';
 const SCHEMA_VERSION = 1;
 const DEFAULT_MAX = 500;
@@ -15,7 +11,8 @@ function isValidEntry(entry) {
     && Boolean(entry.result) && typeof entry.result === 'object';
 }
 
-export function createLookupCache(backend, { max = DEFAULT_MAX, now = () => Date.now() } = {}) {
+// wordKey(palabra): clave de la palabra según su idioma (la da quien crea la caché)
+export function createLookupCache(backend, { wordKey, max = DEFAULT_MAX, now = () => Date.now() }) {
   const keyOf = (lang, word, sentence) => `${lang}|${wordKey(word)}|${normalizeText(sentence)}`;
 
   // Se lee del almacenamiento una sola vez; después se trabaja en memoria

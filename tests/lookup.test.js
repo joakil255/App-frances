@@ -6,7 +6,7 @@ import {
 import { PRODUCTION_CHAT_URL } from '../js/lib/chat.js';
 import { createLookupCache } from '../js/lib/lookup-cache.js';
 import { validateWord } from '../js/lib/words.js';
-import { french, lemmaOf } from '../js/lang/fr.js';
+import { french, lemmaOf, duplicateKey } from '../js/lang/fr.js';
 
 class MemoryStorage {
   constructor() {
@@ -253,7 +253,7 @@ test('isSavedToken nunca coincide con una forma base vacía', () => {
 
 test('isSavedToken no escribe nada en el almacenamiento', () => {
   const backend = new MemoryStorage();
-  const cache = createLookupCache(backend, { now: () => 1 });
+  const cache = createLookupCache(backend, { wordKey: duplicateKey, now: () => 1 });
   cache.set('fr', 'manges', 's', { lemma: 'manger' });
   backend.writes = 0;
   assert.equal(isSavedToken(VOCAB, cache, 'fr', 'manges', 's'), true);

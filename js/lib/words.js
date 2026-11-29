@@ -17,18 +17,19 @@ export function searchKey(text) {
 
 // Palabra de la versión 1 o 2 (fr, es, …) → versión 3. Lo que falte pasa a '', false o null;
 // lo demás (id, fechas, lemma, campos desconocidos) se conserva tal cual.
+// Una palabra que ya es v3 queda igual: una pestaña con la app vieja puede guardarla con schemaVersion 2.
 export function fromLegacyWord(old) {
   const { fr, es, exampleFr, exampleEs, gender, ...rest } = old;
   return {
     ...rest,
     lang: rest.lang ?? 'fr',
-    term: fr ?? '',
-    meaning: es ?? '',
-    exampleTerm: exampleFr ?? '',
-    exampleMeaning: exampleEs ?? '',
+    term: fr ?? rest.term ?? '',
+    meaning: es ?? rest.meaning ?? '',
+    exampleTerm: exampleFr ?? rest.exampleTerm ?? '',
+    exampleMeaning: exampleEs ?? rest.exampleMeaning ?? '',
     category: rest.category ?? '',
     needsReview: rest.needsReview ?? false,
-    fields: { gender: gender ?? null },
+    fields: gender !== undefined || !rest.fields ? { gender: gender ?? null } : rest.fields,
   };
 }
 

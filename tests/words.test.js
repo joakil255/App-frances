@@ -252,6 +252,25 @@ test('fromLegacyWord conserva el idioma que traiga la palabra', () => {
   assert.equal(fromLegacyWord({ fr: 'cat', es: 'gato', lang: 'en' }).lang, 'en');
 });
 
+test('fromLegacyWord deja igual una palabra que ya está en el esquema 3', () => {
+  const current = {
+    id: 'w1', lang: 'fr', term: 'le chat', meaning: 'el gato', exampleTerm: 'Le chat dort.', exampleMeaning: 'El gato duerme.',
+    category: 'Animales', needsReview: true, lemma: 'chat', fields: { gender: 'm' }, createdAt: 'c', updatedAt: 'u',
+  };
+  const copy = structuredClone(current);
+  assert.deepEqual(fromLegacyWord(current), copy);
+  assert.deepEqual(current, copy, 'no cambia la palabra original');
+  const bare = fromLegacyWord({ id: 'w2', lang: 'fr', term: 'bonjour', meaning: 'hola', fields: { gender: null } });
+  assert.equal(bare.term, 'bonjour');
+  assert.equal(bare.meaning, 'hola');
+  assert.deepEqual(bare.fields, { gender: null });
+});
+
+test('fromLegacyWord no deja claves del formato viejo', () => {
+  const converted = fromLegacyWord({ id: 'w1', fr: 'le chat', es: 'el gato', exampleFr: '', exampleEs: '', gender: 'm' });
+  for (const key of ['fr', 'es', 'exampleFr', 'exampleEs', 'gender']) assert.equal(key in converted, false, key);
+});
+
 test('toLegacyWord es la inversa de fromLegacyWord', () => {
   const old = {
     id: 'w1', fr: "l'école", es: 'la escuela', exampleFr: 'Je vais à l’école.', exampleEs: 'Voy a la escuela.',

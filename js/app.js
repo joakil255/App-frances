@@ -5,6 +5,7 @@ import { watchForUpdates, applyUpdate } from './update.js';
 import { createWordStore } from './lib/storage.js';
 import { INITIAL_WORDS } from './data/initial-words.js';
 import { getLanguage, languageRegistry } from './lang/index.js';
+import { duplicateKey } from './lang/fr.js';
 import { initVocabulary } from './screens/vocabulary.js';
 import { createStudyStore } from './lib/study-storage.js';
 import { createTextStore } from './lib/texts.js';
@@ -180,7 +181,8 @@ const chatStore = createChatStore(backend);
 // Tarjeta de las palabras de Claude: consulta (con caché), escuchar y guardar en el vocabulario
 const wordCard = initWordCard({
   wordStore,
-  cache: createLookupCache(backend),
+  // La consulta de palabras solo existe en francés: la caché usa su clave de duplicadas
+  cache: createLookupCache(backend, { wordKey: duplicateKey }),
   fetch: window.fetch.bind(window),
   isOnline,
   hostname: location.hostname,
