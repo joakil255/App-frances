@@ -40,20 +40,24 @@ function distinctByTranslation(words) {
 
 // hasVoice: true, false o null (aún se está comprobando)
 // voiceAdjective: «francesa», «italiana»… para el mensaje cuando no hay voz
-export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa' }) {
+// modes: los modos que el idioma ya tiene; los demás salen bloqueados («Llega pronto en chino.»)
+export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa', modes = MODES, languageName = '' }) {
   if (words.length === 0) {
     const none = blocked(MODE_MESSAGES.noWords);
     return { choice: none, write: none, dictation: none };
   }
+  const soon = blocked(`Llega pronto en ${languageName.toLowerCase()}.`);
   let dictation = ok;
   if (!words.some(hasExample)) dictation = blocked(MODE_MESSAGES.noExamples);
   else if (hasVoice === null) dictation = blocked(MODE_MESSAGES.checkingVoice);
   else if (!hasVoice) dictation = blocked(`Este dispositivo no tiene voz ${voiceAdjective}.`);
-  return {
+  const status = {
     choice: distinctByTranslation(words).length >= CHOICE_COUNT ? ok : blocked(MODE_MESSAGES.choice),
     write: ok,
     dictation,
   };
+  for (const mode of MODES) if (!modes.includes(mode)) status[mode] = soon;
+  return status;
 }
 
 // Primero las ya estudiadas (con tarjeta en cualquier dirección) y después el resto, sin repetir

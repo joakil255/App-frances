@@ -6,6 +6,9 @@ import { voiceMessages } from '../lib/messages.js';
 // Voces ya cargadas de cada sistema de voz (en la app hay uno solo)
 const voicesBySynth = new WeakMap();
 
+// Voces que se evitan y alternas del idioma (el chino nunca debe sonar en cantonés)
+const voiceOptions = (language) => ({ avoid: language.voiceAvoid ?? [], alternates: language.voiceAlternates ?? [] });
+
 function text(tag, value) {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -20,7 +23,7 @@ function show(notice, ...children) {
 // ¿Hay alguna voz del idioma? (puede tardar hasta 2 s mientras el navegador carga las voces)
 export async function hasVoice(synth, language) {
   if (!synth) return false;
-  return pickVoice(await loadVoices(synth), language.voiceLang) !== null;
+  return pickVoice(await loadVoices(synth), language.voiceLang, voiceOptions(language)) !== null;
 }
 
 // Lee «text» con la mejor voz del idioma. Si no se puede, explica por qué en «notice».
@@ -34,7 +37,7 @@ export async function playWord({ synth, text: phrase, rate, notice, language, sh
     return;
   }
   if (!voicesBySynth.has(synth)) voicesBySynth.set(synth, loadVoices(synth));
-  const choice = pickVoice(await voicesBySynth.get(synth), language.voiceLang);
+  const choice = pickVoice(await voicesBySynth.get(synth), language.voiceLang, voiceOptions(language));
   if (!choice) {
     voicesBySynth.delete(synth); // quizá se instale una voz; se vuelve a buscar la próxima vez
     show(notice, text('strong', messages.noVoice.title), text('span', ` ${messages.noVoice.text}`));

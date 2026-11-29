@@ -12,6 +12,13 @@ import { playWord, hasVoice } from './voice.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
+// Caracteres y pinyin de la palabra («你好 · nǐ hǎo»); null si el idioma no tiene lectura o falta el pinyin
+export function quizReading(language, word) {
+  if (!language.reading) return null;
+  const reading = word[language.reading.term];
+  return reading ? `${word.term} · ${reading}` : null;
+}
+
 // Textos del quiz que nombran el idioma (con francés, los mismos de index.html)
 export function quizTexts({ name, exactLabel, exactHelp }) {
   const lower = name.toLowerCase();
@@ -65,6 +72,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   const feedback = $('#quiz-feedback');
   const texts = quizTexts(language);
   const { htmlLang } = language;
+  // La casilla de acentos solo tiene sentido si hay modos de escribir
+  const hasWriting = (language.quizModes ?? MODES).some((mode) => mode !== 'choice');
 
   // Textos y lang del idioma activo
   const modeButton = (mode) => $(`[data-mode="${mode}"]`, start);
@@ -113,7 +122,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     for (const child of start.children) {
       if (child.id !== 'quiz-empty' && child.id !== 'quiz-empty-actions') child.hidden = noWords;
     }
-    const status = modeStatus({ words: myWords(), hasVoice: voiceReady, voiceAdjective: language.adjectiveFem });
+    const status = modeStatus({ words: myWords(), hasVoice: voiceReady, voiceAdjective: language.adjectiveFem,
+      modes: language.quizModes, languageName: language.name });
     for (const mode of MODES) {
       const button = $(`[data-mode="${mode}"]`, start);
       const reason = $(`#quiz-mode-${mode}-reason`);
@@ -121,6 +131,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
       reason.textContent = status[mode].reason ?? '';
       reason.hidden = status[mode].available;
     }
+    accentsBox.closest('.field').hidden = !hasWriting || noWords;
+    $('#quiz-accents-help').hidden = !hasWriting || noWords;
     accentsBox.checked = studyStore.getState().settings.requireAccents;
     showPart('start');
   }
@@ -288,6 +300,18 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     correctAnswer.textContent = expectedAnswer(word, mode);
     if (mode === 'choice') correctAnswer.removeAttribute('lang');
     else correctAnswer.setAttribute('lang', htmlLang);
+    // Lectura (caracteres y pinyin), solo al responder en «Elegir»
+    const reading = $('#quiz-reading');
+    const readingText = mode === 'choice' ? quizReading(language, word) : null;
+    reading.hidden = readingText === null;
+    if (readingText === null) reading.replaceChildren();
+    else {
+      reading.replaceChildren(
+        textEl('span', word.term, { lang: htmlLang }),
+        document.createTextNode(' · '),
+        textEl('span', word[language.reading.term], { lang: 'zh-Latn-pinyin' }),
+      );
+    }
     $('#quiz-feedback-listen').hidden = mode === 'choice' || voiceReady === false; // en (a) el altavoz está en la tarjeta
 
     const translation = $('#quiz-correct-translation');

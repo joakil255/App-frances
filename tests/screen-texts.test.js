@@ -8,7 +8,8 @@ import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
 import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
-import { quizTexts, feedbackTitle } from '../js/screens/quiz.js';
+import { chinese } from '../js/lang/zh.js';
+import { quizTexts, feedbackTitle, quizReading } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -237,4 +238,17 @@ test('wordMeta: la ficha francesa sigue diciendo «masculino · Comida»', () =>
 test('vocabStartText toma nivel y número del nombre del mazo', () => {
   assert.equal(vocabStartText({ deck: { name: '100 palabras A1' } }), 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
   assert.equal(vocabStartText({ deck: { name: '20 palabras A1-A2' } }), 'Empieza con 20 palabras frecuentes de nivel A1-A2 o añade las tuyas.');
+});
+
+test('quizReading muestra caracteres y pinyin solo si el idioma tiene lectura', () => {
+  assert.equal(quizReading(chinese, { term: '你好', pinyin: 'nǐ hǎo' }), '你好 · nǐ hǎo');
+  assert.equal(quizReading(french, { term: 'le chat' }), null);
+  assert.equal(quizReading(chinese, { term: '你好' }), null);
+});
+
+test('el quiz pasa modes y languageName a modeStatus', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /modes: language\.quizModes/);
+  assert.match(quiz, /languageName: language\.name/);
+  assert.match(html, /id="quiz-reading"/);
 });

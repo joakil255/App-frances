@@ -160,3 +160,34 @@ test('pickVoice con it-CH da exact false', () => {
 test('pickVoice nunca elige una voz de otro idioma', () => {
   assert.equal(pickVoice([voice('Fr', 'fr-FR'), voice('En', 'en-US')], 'it-IT'), null);
 });
+
+// --- Chino: nunca cantonés ---
+const zhOptions = { avoid: ['zh-HK', 'zh-MO', 'yue'], alternates: ['cmn-CN', 'cmn-Hans-CN'] };
+
+test('pickVoice con avoid: solo voces cantonesas da null', () => {
+  assert.equal(pickVoice([voice('A', 'yue-HK'), voice('B', 'zh-HK')], 'zh-CN', zhOptions), null);
+});
+
+test('pickVoice con avoid: salta zh-HK y usa zh-TW (no exacta)', () => {
+  const tw = voice('TW', 'zh-TW');
+  assert.deepEqual(pickVoice([voice('HK', 'zh-HK'), tw], 'zh-CN', zhOptions), { voice: tw, exact: false });
+});
+
+test('pickVoice con alternates: cmn-CN cuenta como exacta', () => {
+  const cmn = voice('CMN', 'cmn-CN');
+  assert.deepEqual(pickVoice([voice('TW', 'zh-TW'), cmn], 'zh-CN', zhOptions), { voice: cmn, exact: true });
+});
+
+test('pickVoice prefiere la zh-CN local a la remota', () => {
+  const local = voice('L', 'zh-CN', true);
+  assert.deepEqual(pickVoice([voice('R', 'zh-CN', false), local], 'zh-CN', zhOptions), { voice: local, exact: true });
+});
+
+test('pickVoice con avoid entiende zh_HK de Android y mayúsculas', () => {
+  assert.equal(pickVoice([voice('A', 'zh_HK'), voice('B', 'YUE')], 'zh-CN', zhOptions), null);
+});
+
+test('pickVoice con la base de un alterno (cmn) acepta cmn-TW como no exacta', () => {
+  const tw = voice('T', 'cmn-TW');
+  assert.deepEqual(pickVoice([tw], 'zh-CN', zhOptions), { voice: tw, exact: false });
+});

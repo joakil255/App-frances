@@ -6,15 +6,20 @@ export const RATES = { normal: 1, slow: 0.6 };
 const langOf = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
 
 // Elige la mejor voz del idioma (voiceLang, p. ej. «it-IT»): región exacta y local, luego región exacta,
-// luego otra región del mismo idioma. Nunca devuelve una voz de otro idioma.
+// luego un alterno (p. ej. «cmn-CN», cuenta como exacta), luego otra región del mismo idioma.
+// avoid: prefijos de «lang» que nunca se eligen (p. ej. «zh-HK» y «yue»: cantonés).
 // Devuelve { voice, exact } (exact = es la región pedida) o null si no hay ninguna.
-export function pickVoice(voices, voiceLang) {
+export function pickVoice(allVoices, voiceLang, { avoid = [], alternates = [] } = {}) {
+  const banned = avoid.map((prefix) => prefix.toLowerCase());
+  const voices = allVoices.filter((v) => !banned.some((prefix) => langOf(v).startsWith(prefix)));
   const wanted = voiceLang.toLowerCase();
-  const base = wanted.split('-')[0];
+  const alt = alternates.map((a) => a.toLowerCase());
   const exactLocal = voices.find((v) => langOf(v) === wanted && v.localService);
-  const exact = exactLocal || voices.find((v) => langOf(v) === wanted);
+  const exact = exactLocal || voices.find((v) => langOf(v) === wanted)
+    || voices.find((v) => alt.includes(langOf(v)));
   if (exact) return { voice: exact, exact: true };
-  const other = voices.find((v) => langOf(v) === base || langOf(v).startsWith(`${base}-`));
+  const bases = [wanted, ...alt].map((l) => l.split('-')[0]);
+  const other = voices.find((v) => bases.some((base) => langOf(v) === base || langOf(v).startsWith(`${base}-`)));
   return other ? { voice: other, exact: false } : null;
 }
 
