@@ -1,9 +1,10 @@
-// Oír en francés desde cualquier pantalla, con los mismos avisos en todas.
+// Oír en el idioma que se estudia desde cualquier pantalla, con los mismos avisos en todas.
 // Los avisos se escriben con textContent, nunca como HTML.
-import { pickFrenchVoice, loadVoices, speak } from '../lib/speech.js';
-import { MESSAGES } from '../lib/messages.js';
+import { pickVoice, loadVoices, speak } from '../lib/speech.js';
+import { voiceMessages } from '../lib/messages.js';
 
-let voicesPromise = null;
+// Voces ya cargadas de cada sistema de voz (en la app hay uno solo)
+const voicesBySynth = new WeakMap();
 
 function text(tag, value) {
   const node = document.createElement(tag);
@@ -16,38 +17,39 @@ function show(notice, ...children) {
   notice.hidden = false;
 }
 
-// ¿Hay alguna voz francesa? (puede tardar hasta 2 s mientras el navegador carga las voces)
-export async function hasFrenchVoice(synth) {
+// ¿Hay alguna voz del idioma? (puede tardar hasta 2 s mientras el navegador carga las voces)
+export async function hasVoice(synth, language) {
   if (!synth) return false;
-  return pickFrenchVoice(await loadVoices(synth)) !== null;
+  return pickVoice(await loadVoices(synth), language.voiceLang) !== null;
 }
 
-// Lee «text» con la mejor voz francesa. Si no se puede, explica por qué en «notice».
-// showAccent: avisar también si la voz es francesa pero no de Francia.
-// onFail: se llama una vez si no se pudo leer (sin voz del sistema, sin voz francesa o fallo del motor).
-export async function playFrench({ synth, text: phrase, rate, notice, showAccent = false, onFail = () => {} }) {
+// Lee «text» con la mejor voz del idioma. Si no se puede, explica por qué en «notice».
+// showAccent: avisar también si la voz es del idioma pero de otra región.
+// onFail: se llama una vez si no se pudo leer (sin voz del sistema, sin voz del idioma o fallo del motor).
+export async function playWord({ synth, text: phrase, rate, notice, language, showAccent = false, onFail = () => {} }) {
+  const messages = voiceMessages(language);
   if (!synth) {
-    show(notice, text('strong', MESSAGES.noSpeech.title), text('span', ` ${MESSAGES.noSpeech.text}`));
+    show(notice, text('strong', messages.noSpeech.title), text('span', ` ${messages.noSpeech.text}`));
     onFail();
     return;
   }
-  voicesPromise ||= loadVoices(synth);
-  const choice = pickFrenchVoice(await voicesPromise);
+  if (!voicesBySynth.has(synth)) voicesBySynth.set(synth, loadVoices(synth));
+  const choice = pickVoice(await voicesBySynth.get(synth), language.voiceLang);
   if (!choice) {
-    voicesPromise = null; // quizá se instale una voz; se vuelve a buscar la próxima vez
-    show(notice, text('strong', MESSAGES.noFrenchVoice.title), text('span', ` ${MESSAGES.noFrenchVoice.text}`));
+    voicesBySynth.delete(synth); // quizá se instale una voz; se vuelve a buscar la próxima vez
+    show(notice, text('strong', messages.noVoice.title), text('span', ` ${messages.noVoice.text}`));
     onFail();
     return;
   }
   if (!choice.exact && showAccent) {
-    show(notice, text('span', `Voz francesa con otro acento (${choice.voice.lang}).`));
+    show(notice, text('span', `Voz ${language.adjectiveFem} con otro acento (${choice.voice.lang}).`));
   }
   speak(synth, choice.voice, phrase, rate, {
     // El motor de voz del teléfono falló: se avisa en vez de quedarse en silencio
     onError: (code) => {
       show(notice,
-        text('strong', MESSAGES.voiceFailed.title),
-        text('span', ` ${MESSAGES.voiceFailed.text} (Error: ${code}.)`));
+        text('strong', messages.voiceFailed.title),
+        text('span', ` ${messages.voiceFailed.text} (Error: ${code}.)`));
       onFail();
     },
   });

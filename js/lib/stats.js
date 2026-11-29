@@ -3,7 +3,8 @@
 // para que un cambio de zona horaria no borre ni duplique días. «today» llega como parámetro.
 import { addDays } from './dates.js';
 import { LEITNER_DAYS, cardIdOf, directionsOf } from './scheduler.js';
-import { sortWords } from './words.js';
+import { sortWords, wordsOfLang } from './words.js';
+import { langOfEntry } from './study-storage.js';
 
 export const PROGRESS_DAYS = 14;
 export const ACCURACY_DAYS = 30;
@@ -52,13 +53,15 @@ export function dailyCounts(history, today, days = PROGRESS_DAYS) {
 
 const rate = (correct, total) => ({ correct, total, percent: total === 0 ? null : Math.floor((correct * 100) / total) });
 
-// Acierto de Estudiar («Otra vez» = fallo) y del Quiz, por separado, en los últimos «days» días
-export function accuracy(history, today, days = ACCURACY_DAYS) {
+// Acierto de Estudiar («Otra vez» = fallo) y del Quiz, por separado, en los últimos «days» días.
+// Con lang, solo las respuestas de ese idioma (las que no dicen idioma cuentan como francés).
+export function accuracy(history, today, days = ACCURACY_DAYS, lang = null) {
   const anchor = anchorDate(history, today);
   const from = addDays(anchor, -(days - 1));
   const tally = { study: [0, 0], quiz: [0, 0] };
   for (const entry of validEntries(history)) {
     if (entry.date < from || entry.date > anchor) continue;
+    if (lang && langOfEntry(entry) !== lang) continue;
     const isQuiz = entry.kind === 'quiz';
     const correct = isQuiz ? entry.correct === true : CORRECT_ANSWERS.includes(entry.answer);
     const counter = tally[isQuiz ? 'quiz' : 'study'];
@@ -113,4 +116,20 @@ export function wordStates({ words, cards, algorithm, language }) {
   }
   states.masteredWords = sortWords(states.masteredWords, language);
   return states;
+}
+
+// Una sección de Progreso por idioma en uso: estados, dominadas y aciertos de ese idioma.
+// languages: registro con get(code). Con un solo idioma no hay título (la pantalla queda como siempre).
+export function progressSections({ inUse, words, cards, history, algorithm, today, languages }) {
+  const known = inUse.map((code) => languages.get(code)).filter(Boolean);
+  return known.map((language) => {
+    const states = wordStates({ words: wordsOfLang(words, language.code), cards, algorithm, language });
+    states.masteredWords = states.masteredWords.map((word) => ({ ...word, lang: language.htmlLang }));
+    return {
+      code: language.code,
+      title: known.length > 1 ? language.name : null,
+      states,
+      rates: accuracy(history, today, ACCURACY_DAYS, language.code),
+    };
+  });
 }

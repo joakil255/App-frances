@@ -4,7 +4,8 @@ import { chatUrl, buildRequestBody, sendChat, appendExchange } from '../lib/chat
 import { tokenize } from '../lib/lookup.js';
 import { chatMessage, storageMessage, joined } from '../lib/messages.js';
 import { RATES } from '../lib/speech.js';
-import { playFrench } from './voice.js';
+import { playWord } from './voice.js';
+import { french } from '../lang/fr.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -169,7 +170,7 @@ export function initChat({ store, fetch, isOnline, hostname, synth, voiceStore, 
   // Antes de leer en voz alta se descarta la escucha, para que el micrófono no oiga a la app
   const listen = (text, rate, onFail) => {
     beforeSpeak();
-    return playFrench({ synth, text, rate, notice, onFail });
+    return playWord({ synth, text, rate, notice, language: french, onFail });
   };
 
   // --- Conversación ---

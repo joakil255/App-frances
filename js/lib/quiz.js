@@ -39,7 +39,8 @@ function distinctByTranslation(words) {
 }
 
 // hasVoice: true, false o null (aún se está comprobando)
-export function modeStatus({ words, hasVoice }) {
+// voiceAdjective: «francesa», «italiana»… para el mensaje cuando no hay voz
+export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa' }) {
   if (words.length === 0) {
     const none = blocked(MODE_MESSAGES.noWords);
     return { choice: none, write: none, dictation: none };
@@ -47,7 +48,7 @@ export function modeStatus({ words, hasVoice }) {
   let dictation = ok;
   if (!words.some(hasExample)) dictation = blocked(MODE_MESSAGES.noExamples);
   else if (hasVoice === null) dictation = blocked(MODE_MESSAGES.checkingVoice);
-  else if (!hasVoice) dictation = blocked(MODE_MESSAGES.noVoice);
+  else if (!hasVoice) dictation = blocked(`Este dispositivo no tiene voz ${voiceAdjective}.`);
   return {
     choice: distinctByTranslation(words).length >= CHOICE_COUNT ? ok : blocked(MODE_MESSAGES.choice),
     write: ok,

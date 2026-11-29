@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { french } from '../js/lang/fr.js';
+import { italian } from '../js/lang/it.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { MESSAGES, storageMessage, textsLoadNotice, buildLoadNotice, importFailed, fileTooLarge, FILE_UNREADABLE, chatMessage } from '../js/lib/messages.js';
+import { MESSAGES, storageMessage, textsLoadNotice, buildLoadNotice, importFailed, fileTooLarge, FILE_UNREADABLE, chatMessage, voiceMessages } from '../js/lib/messages.js';
 import { StorageError } from '../js/lib/storage.js';
 
 const KEYS = ['storageQuota', 'storageUnavailable', 'corruptWords', 'corruptStudy', 'corruptTexts', 'restoreFailed',
@@ -272,4 +274,24 @@ test('los mensajes de traducción dicen lo acordado', () => {
   assert.equal(MESSAGES.translateNotPossible.title, 'Esta historia no se puede traducir frase por frase.');
   assert.equal(MESSAGES.translateOffline.title, 'Necesitas conexión para generar la traducción.');
   assert.equal(MESSAGES.translateOffline.text, 'Puedes leer la historia sin ella.');
+});
+
+// --- Avisos de voz según el idioma (Etapa 18, entrega 2) ---
+test('voiceMessages con francés da los mismos avisos de siempre', () => {
+  assert.deepEqual(voiceMessages(french), {
+    noSpeech: MESSAGES.noSpeech, noVoice: MESSAGES.noFrenchVoice, voiceFailed: MESSAGES.voiceFailed,
+  });
+  assert.equal(MESSAGES.noSpeech.text, 'Abre la app en Chrome para oír el francés.');
+  assert.equal(MESSAGES.noFrenchVoice.text, 'En Ajustes de Android busca «Salida de texto a voz»: elige el motor «Servicios de voz de Google», '
+    + 'instala los datos de voz en Francés (Francia) y prueba «Escuchar un ejemplo».');
+});
+
+test('voiceMessages con italiano nombra el italiano y su región', () => {
+  const { noSpeech, noVoice, voiceFailed } = voiceMessages(italian);
+  assert.equal(noSpeech.title, 'Este navegador no puede leer en voz alta.');
+  assert.equal(noSpeech.text, 'Abre la app en Chrome para oír el italiano.');
+  assert.equal(noVoice.title, 'No hay voz italiana en este dispositivo.');
+  assert.match(noVoice.text, /instala los datos de voz en Italiano \(Italia\) y prueba/);
+  assert.equal(voiceFailed.title, 'El teléfono no pudo leer en voz alta.');
+  assert.equal(voiceFailed.text, noVoice.text);
 });

@@ -2,6 +2,8 @@
 // Solo lee: todo se calcula con stats.js (y today.js para el objetivo) cada vez que se muestra.
 // Todo texto va con textContent.
 import { wordsOfLang } from '../lib/words.js';
+import { languageSection, EMPTY_RATE, RATE_DETAIL } from './progress-section.js';
+import { languageRegistry } from '../lang/index.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -9,11 +11,10 @@ import { localDate } from '../lib/dates.js';
 import { buildQueue } from '../lib/queue.js';
 import { buildReviewQueue } from '../lib/build-review.js';
 import { dailyGoal } from '../lib/today.js';
-import { studiedDates, streak, dailyCounts, accuracy, dayLabel, chartSummary, wordStates } from '../lib/stats.js';
+import { studiedDates, streak, dailyCounts, accuracy, dayLabel, chartSummary, progressSections } from '../lib/stats.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const tableDate = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Medidas del gráfico en unidades del viewBox (escala al ancho disponible)
@@ -24,15 +25,6 @@ const BASELINE = 100;
 const TRACK_Y = 112;
 const LABEL_Y = 138;
 const HEIGHT = 146;
-
-const EMPTY_RATE = {
-  study: 'Todavía no estudiaste en los últimos 30 días.',
-  quiz: 'Todavía no hiciste ningún quiz en los últimos 30 días.',
-};
-const RATE_DETAIL = {
-  study: 'de acierto en Estudiar (30 días)',
-  quiz: 'de acierto en los últimos 30 días.',
-};
 
 function svgEl(tag, attributes, text) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -74,21 +66,8 @@ function tableRow(date, count, today) {
   return row;
 }
 
-function masteredItem(word) {
-  const item = document.createElement('li');
-  const fr = document.createElement('span');
-  fr.className = 'progress-mastered-fr';
-  fr.lang = 'fr';
-  fr.textContent = word.term;
-  const es = document.createElement('span');
-  es.className = 'progress-mastered-es';
-  es.textContent = word.meaning;
-  item.append(fr, es);
-  return item;
-}
-
 // getLessons(): las lecciones, o null si no se pudieron cargar (igual que en Aprende)
-export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, now = () => new Date() }) {
+export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, getInUse = () => null, now = () => new Date() }) {
   const notice = $('#progress-notice');
 
   function showNotice(title, text) {
@@ -128,7 +107,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     $('#progress-table-body').replaceChildren(...days.map(({ date, count }) => tableRow(date, count, today)));
   }
 
-  function renderAccuracy(history, today) {
+  function renderAccuracy(history, today, multiple) {
     const rates = accuracy(history, today);
     for (const kind of ['study', 'quiz']) {
       const { percent } = rates[kind];
@@ -138,28 +117,20 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     // Sin quiz, la frase es solo «Todavía no hiciste…»: sin «En el Quiz, —»
     $('#progress-quiz-lead').hidden = rates.quiz.percent === null;
     $('#progress-quiz-percent').hidden = rates.quiz.percent === null;
+    // Con varios idiomas, el quiz se muestra en cada sección
+    $('#progress-quiz').hidden = multiple;
   }
 
-  function renderWords(words, cards, algorithm) {
-    $('#progress-words-empty').hidden = words.length > 0;
-    $('#progress-words-go-row').hidden = words.length > 0;
-    $('#progress-words').hidden = words.length === 0;
-    if (words.length === 0) return;
-    const states = wordStates({ words, cards, algorithm, language });
-    const parts = { new: states.new, learning: states.learning, mastered: states.mastered };
-    for (const [name, count] of Object.entries(parts)) {
-      const segment = $(`.progress-states-bar .progress-state-${name}`);
-      segment.style.flexBasis = `${(count * 100) / words.length}%`;
-      segment.hidden = count === 0;
-    }
-    $('#progress-new').textContent = plural(states.new, 'nueva', 'nuevas');
-    $('#progress-learning').textContent = `${states.learning} en aprendizaje`;
-    $('#progress-mastered-count').textContent = plural(states.mastered, 'dominada', 'dominadas');
-    const count = states.mastered;
-    $('#progress-mastered').hidden = count === 0;
-    $('#progress-mastered-none').hidden = count > 0;
-    $('#progress-mastered-summary').textContent = count === 1 ? 'Ver la palabra dominada' : `Ver las ${count} palabras dominadas`;
-    $('#progress-mastered-list').replaceChildren(...states.masteredWords.map(masteredItem));
+  function renderLanguages(words, history, cards, algorithm, today) {
+    const codes = getInUse() ?? [language.code]; // null hasta que cargan los almacenes
+    const sections = progressSections({ inUse: codes, words, cards, history, algorithm, today, languages: languageRegistry });
+    const multiple = sections.length > 1;
+    const openLangs = new Set([...$('#progress-languages').querySelectorAll('details[open]')].map((d) => d.getAttribute('data-lang')));
+    $('#progress-languages').replaceChildren(...sections.map((section) => {
+      const total = wordsOfLang(words, section.code).length;
+      return languageSection(document, section, total, multiple, openLangs);
+    }));
+    return multiple;
   }
 
   // Las mismas colas que Aprende (mismos almacenes y mismo día), para que ambas pantallas coincidan
@@ -185,14 +156,14 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     const hasHistory = studiedDates(history).length > 0;
     $('#progress-empty').hidden = hasHistory;
     $('#progress-activity').hidden = !hasHistory;
+    const allWords = wordStore.getWords();
+    const multiple = renderLanguages(allWords, history, cards, settings.algorithm, today);
     if (hasHistory) {
       renderStreak(history, today);
       renderDays(history, today);
-      renderAccuracy(history, today);
+      renderAccuracy(history, today, multiple);
     }
-    const words = wordsOfLang(wordStore.getWords(), language.code);
-    renderGoal(words, today);
-    renderWords(words, cards, settings.algorithm);
+    renderGoal(wordsOfLang(allWords, language.code), today);
   }
 
   // Al entrar en Progreso se recalcula (puede haber respuestas nuevas o haber cambiado el día)

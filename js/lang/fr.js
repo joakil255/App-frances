@@ -38,6 +38,12 @@ export const french = {
   voiceLang: 'fr-FR',
   collator: new Intl.Collator('fr', { sensitivity: 'base' }),
   fieldKeys: ['gender'],
+  formFields: [{
+    key: 'gender', label: 'Género', kind: 'choice',
+    options: [{ value: 'm', label: 'Masculino' }, { value: 'f', label: 'Femenino' }, { value: '', label: 'Sin género' }],
+  }],
+  adjectiveFem: 'francesa',
+  deck: { url: 'data/a1-deck.json', name: '100 palabras A1' },
   normalizeTerm: normalizeFrenchWord,
   cleanFields(raw) {
     const gender = raw.gender;

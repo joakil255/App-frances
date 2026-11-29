@@ -1,0 +1,169 @@
+// Textos y campos de Palabras, Estudiar y Quiz según el idioma activo (Etapa 18, entrega 2)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { french } from '../js/lang/fr.js';
+import { italian } from '../js/lang/it.js';
+import { fake } from './helpers/fake-language.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote } from '../js/screens/vocabulary.js';
+import { directionLabels, studyTexts } from '../js/screens/study.js';
+import { quizTexts } from '../js/screens/quiz.js';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+// --- Palabras ---
+test('con francés, los textos de Palabras son idénticos a los de hoy', () => {
+  assert.deepEqual(vocabTexts(french), {
+    term: 'Francés (con artículo si es sustantivo)',
+    example: 'Ejemplo en francés (opcional)',
+    search: 'Buscar en francés o español',
+    deck: 'Añadir 100 palabras A1',
+  });
+  // Y son los mismos que ya trae index.html
+  for (const text of Object.values(vocabTexts(french))) assert.ok(html.includes(`>${text}<`), text);
+});
+
+test('con italiano, las etiquetas dicen el idioma y el botón del mazo muestra 20 palabras', () => {
+  assert.deepEqual(vocabTexts(italian), {
+    term: 'Italiano (con artículo si es sustantivo)',
+    example: 'Ejemplo en italiano (opcional)',
+    search: 'Buscar en italiano o español',
+    deck: 'Añadir 20 palabras A1',
+  });
+});
+
+test('texto de inicio de Palabras: francés igual que hoy, italiano con su número, sin mazo no promete mazo', () => {
+  const frText = vocabStartText(french);
+  assert.equal(frText, 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.ok(html.includes(`>${frText}<`));
+  assert.equal(vocabStartText(italian), 'Empieza con 20 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.equal(vocabStartText({ deck: null }), 'Añade las tuyas para empezar.');
+});
+
+test('choiceInputs da los mismos ids y valores que el grupo de género de hoy', () => {
+  assert.deepEqual(choiceInputs(french.formFields[0]), [
+    { id: 'form-gender-m', name: 'gender', value: 'm', label: 'Masculino' },
+    { id: 'form-gender-f', name: 'gender', value: 'f', label: 'Femenino' },
+    { id: 'form-gender-none', name: 'gender', value: '', label: 'Sin género' },
+  ]);
+  assert.deepEqual(choiceInputs(italian.formFields[0]), choiceInputs(french.formFields[0]));
+});
+
+test('choiceInputs sirve para otro campo (p. ej. «Neutro» del alemán)', () => {
+  const field = { key: 'plural', label: 'Plural', kind: 'choice', options: [{ value: 'die', label: 'die' }, { value: '', label: 'Ninguno' }] };
+  assert.deepEqual(choiceInputs(field), [
+    { id: 'form-plural-die', name: 'plural', value: 'die', label: 'die' },
+    { id: 'form-plural-none', name: 'plural', value: '', label: 'Ninguno' },
+  ]);
+});
+
+test('el filtro de género solo aparece si el idioma tiene el campo gender', () => {
+  assert.equal(hasGenderField(french), true);
+  assert.equal(hasGenderField(italian), true);
+  assert.equal(hasGenderField(fake), false);
+});
+
+test('el aviso del idioma al importar sale con más de un idioma en uso o si el archivo va a otro idioma (R9)', () => {
+  const note = (inUse, fileLang, activeLang, n = 3, target = 'Francés') => importLangNote({ inUse, fileLang, activeLang, n, target });
+  // (a) archivo fr, activo fr, solo fr en uso → oculto (quien usa solo francés no ve nada nuevo)
+  assert.equal(note(['fr'], 'fr', 'fr'), null);
+  // (b) archivo fr, activo it, solo it en uso → se ve
+  assert.equal(note(['it'], 'fr', 'it'), 'Se añadirán 3 palabras a Francés.');
+  // (c) archivo it, activo it, fr e it en uso → se ve
+  assert.equal(note(['fr', 'it'], 'it', 'it', 2, 'Italiano'), 'Se añadirán 2 palabras a Italiano.');
+  // (d) aún sin cargar (null), archivo fr, activo fr → oculto
+  assert.equal(note(null, 'fr', 'fr'), null);
+  // (e) aún sin cargar (null), archivo fr, activo it → se ve
+  assert.equal(note(null, 'fr', 'it'), 'Se añadirán 3 palabras a Francés.');
+  // Lista vacía y singular/plural
+  assert.equal(note([], 'fr', 'fr'), null);
+  assert.equal(note(['fr', 'it'], 'fr', 'fr', 1), 'Se añadirá 1 palabra a Francés.');
+  assert.equal(note(['it'], 'fr', 'it', 0), 'Se añadirán 0 palabras a Francés.');
+});
+
+// --- Estudiar ---
+test('con francés, las direcciones son las de hoy', () => {
+  assert.deepEqual(directionLabels(french), { 'to-es': 'Francés → español', 'from-es': 'Español → francés' });
+});
+
+test('con italiano, las direcciones dicen el idioma', () => {
+  assert.deepEqual(directionLabels(italian), { 'to-es': 'Italiano → español', 'from-es': 'Español → italiano' });
+});
+
+test('la tarjeta de Estudiar nombra el idioma; con francés, igual que hoy', () => {
+  assert.deepEqual(studyTexts(french), {
+    front: 'Francés', listen: 'Oír en francés', listenExample: 'Oír la frase de ejemplo en francés',
+  });
+  assert.ok(html.includes('aria-label="Oír en francés"') && html.includes('aria-label="Oír la frase de ejemplo en francés"'));
+  assert.deepEqual(studyTexts(italian), {
+    front: 'Italiano', listen: 'Oír en italiano', listenExample: 'Oír la frase de ejemplo en italiano',
+  });
+});
+
+// --- Quiz ---
+test('con francés, los textos del quiz son idénticos a los de hoy', () => {
+  const texts = quizTexts(french);
+  assert.deepEqual(texts, {
+    prompt: { choice: 'Francés', write: 'Español', dictation: 'Dictado' },
+    answer: { write: 'Escribe en francés (con artículo)', dictation: 'Escribe lo que oyes' },
+    modes: {
+      choice: 'Ves una palabra en francés y eliges su traducción.',
+      writeName: 'Escribir en francés',
+      write: 'Ves la palabra en español y la escribes en francés, con su artículo.',
+      dictation: 'Oyes una frase en francés y la escribes.',
+    },
+    listen: 'Oír en francés',
+  });
+  for (const text of Object.values(texts.modes)) assert.ok(html.includes(`>${text}<`), text);
+  assert.ok(html.includes(`>${texts.answer.write}<`));
+});
+
+test('con italiano, el quiz nombra el italiano', () => {
+  const texts = quizTexts(italian);
+  assert.equal(texts.prompt.choice, 'Italiano');
+  assert.equal(texts.answer.write, 'Escribe en italiano (con artículo)');
+  assert.equal(texts.modes.writeName, 'Escribir en italiano');
+  assert.equal(texts.modes.dictation, 'Oyes una frase en italiano y la escribes.');
+  assert.equal(texts.listen, 'Oír en italiano');
+});
+
+// --- Cableado (en el código de las pantallas) ---
+const source = (name) => readFileSync(new URL(`../js/screens/${name}.js`, import.meta.url), 'utf8');
+
+test('el quiz revisa con language.checkAnswer y le pasa el adjetivo a modeStatus', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /language\.checkAnswer\(typed/);
+  assert.doesNotMatch(quiz, /from '\.\.\/lib\/answer-check\.js'/);
+  assert.match(quiz, /voiceAdjective: language\.adjectiveFem/);
+  assert.match(quiz, /hasVoice\(synth, language\)/);
+});
+
+test('Estudiar pasa los valores de los botones de dirección tal cual a saveSettings', () => {
+  const study = source('study');
+  assert.doesNotMatch(study, /SETTING_OF_RADIO|RADIO_OF_SETTING/);
+  assert.match(study, /direction: settingsForm\.elements\.direction\.value/);
+});
+
+test('Palabras usa getInUse para el aviso del idioma y no la lista del registro', () => {
+  const vocab = source('vocabulary');
+  assert.doesNotMatch(vocab, /codes\(\)\.length/);
+  assert.match(vocab, /importLangNote\(\{ inUse: getInUse\(\), fileLang: lang, activeLang: language\.code/);
+});
+
+test('ninguna pantalla deja lang="fr" fijo en Palabras, Estudiar y Quiz', () => {
+  for (const name of ['vocabulary', 'study', 'quiz']) {
+    assert.doesNotMatch(source(name), /'lang', 'fr'|lang: 'fr'/, name);
+  }
+});
+
+test('nadie llama ya a playFrench ni a hasFrenchVoice', () => {
+  for (const name of ['vocabulary', 'study', 'quiz', 'chat', 'word-card', 'voice']) {
+    assert.doesNotMatch(source(name), /playFrench|hasFrenchVoice/, name);
+  }
+});
+
+test('sin voz del idioma, el quiz no muestra los botones de escuchar', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /promptListen\.hidden = mode !== 'choice' \|\| voiceReady === false;/);
+  assert.match(quiz, /\$\('#quiz-feedback-listen'\)\.hidden = mode === 'choice' \|\| voiceReady === false;/);
+});

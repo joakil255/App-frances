@@ -88,14 +88,15 @@ test('existen las ventanas de la pantalla Vocabulario', () => {
   }
 });
 
-test('el formulario tiene campos con etiqueta y el género como tres opciones', () => {
+test('el formulario tiene campos con etiqueta y un contenedor para los campos propios del idioma', () => {
   const form = dialogOf('word-form');
   for (const id of ['form-fr', 'form-es', 'form-category', 'form-example-fr', 'form-example-es']) {
     assert.match(form, new RegExp(`id="${id}"`), `falta ${id}`);
     assert.ok(hasLabelFor(id), `falta label de ${id}`);
   }
-  assert.match(form, /<fieldset[\s\S]*<legend>Género<\/legend>/);
-  for (const value of ['m', 'f', '']) assert.match(form, new RegExp(`type="radio" name="gender" value="${value}"`));
+  // Etapa 18: el género (o los campos del idioma) se dibuja desde formFields, donde estaba el grupo de género
+  assert.match(form, /id="error-es" hidden><\/p>\s*<\/div>\s*<div id="form-lang-fields"><\/div>\s*<div class="field">\s*<label for="form-category">/);
+  assert.ok(!form.includes('name="gender"'), 'el género ya no va fijo en el HTML');
   assert.match(form, /<datalist id="category-options">/);
 });
 
@@ -161,11 +162,15 @@ test('la ventana de ajustes del estudio tiene dirección, algoritmo y nuevas por
   assert.ok(dialog !== undefined, 'falta <dialog id="study-settings">');
   assert.match(dialog, /<fieldset[\s\S]*?<legend>Dirección<\/legend>/);
   assert.match(dialog, /<fieldset[\s\S]*?<legend>Algoritmo<\/legend>/);
-  for (const value of ['fr-es', 'es-fr']) assert.match(dialog, new RegExp(`type="radio" name="direction" value="${value}"`));
+  // Etapa 18: valores genéricos; el texto de las etiquetas lo pone el JS con el nombre del idioma
+  for (const value of ['to-es', 'from-es']) {
+    assert.match(dialog, new RegExp(`<input type="radio" name="direction" value="${value}" id="settings-direction-${value}"><label for="settings-direction-${value}"></label>`));
+  }
+  assert.ok(!dialog.includes('value="fr-es"') && !dialog.includes('value="es-fr"'));
   for (const value of ['sm2', 'leitner']) assert.match(dialog, new RegExp(`type="radio" name="algorithm" value="${value}"`));
   assert.match(dialog, /<input type="number" id="settings-new-per-day"[^>]*min="0" max="100"/);
   assert.ok(hasLabelFor('settings-new-per-day'), 'falta label de settings-new-per-day');
-  for (const id of ['settings-direction-fr-es', 'settings-direction-es-fr', 'settings-algorithm-sm2', 'settings-algorithm-leitner']) {
+  for (const id of ['settings-algorithm-sm2', 'settings-algorithm-leitner']) {
     assert.ok(hasLabelFor(id), `falta label de ${id}`);
   }
   assert.ok(elementById(html, 'p', 'settings-error-new-per-day') !== undefined, 'falta el error de nuevas por día');
@@ -258,14 +263,9 @@ test('Progreso tiene el acierto de Estudiar y Quiz', () => {
   }
 });
 
-test('Progreso tiene «Tus palabras» con los tres estados y la lista de dominadas', () => {
-  assert.match(progress, /<h2[^>]*>Tus palabras<\/h2>/);
-  for (const id of ['progress-words', 'progress-words-empty', 'progress-new', 'progress-learning', 'progress-mastered-count',
-    'progress-mastered', 'progress-mastered-summary', 'progress-mastered-list', 'progress-mastered-none']) {
-    assert.ok(tagWithId(progress, id), `falta #${id}`);
-  }
-  assert.match(progress, /<details id="progress-mastered" class="progress-details"/);
-  assert.match(progress, /<div class="progress-states-bar" aria-hidden="true">/);
+// Etapa 18: las secciones por idioma las arma progress-section.js (probado en progress-section.test.js); en el HTML queda el contenedor
+test('Progreso tiene «Tus palabras» y un contenedor para una sección por idioma', () => {
+  assert.match(progress, /<h2[^>]*>Tus palabras<\/h2>\s*(<!--[\s\S]*?-->\s*)?<div id="progress-languages"><\/div>/);
 });
 
 test('Progreso empieza con el objetivo de hoy, con su texto y el trayecto decorativo', () => {
@@ -274,7 +274,6 @@ test('Progreso empieza con el objetivo de hoy, con su texto y el trayecto decora
   assert.match(progress, /<p id="goal-text"><\/p>/);
   assert.match(progress, /<div class="trip" aria-hidden="true">/);
   assert.match(progress, /<p id="goal-answers" class="hint"><\/p>/);
-  assert.match(progress, /<a class="button button-secondary" id="progress-words-go" href="#\/vocabulario">Ir a Palabras<\/a>/);
 });
 
 // --- Datos y copia (Etapa 17, Tanda 4): desplegable al final de Progreso ---
@@ -301,7 +300,32 @@ test('«Datos y copia» queda fuera del objetivo y es lo último de Progreso, co
   assert.ok(goal.includes('id="goal-answers"'));
   assert.equal(progress.match(/<section\b/g).length, progress.match(/<\/section>/g).length, '<section> sin cerrar');
   assert.match(progress, /<\/details>\s*<\/section>\s*(<!--[\s\S]*?-->\s*)?$/, 'el desplegable es lo último de #screen-progress');
-  assert.ok(progress.indexOf('id="progress-words"') < progress.indexOf('id="data-fold"'));
+  assert.ok(progress.indexOf('id="progress-languages"') < progress.indexOf('id="data-fold"'));
+});
+// --- Idioma que estudias (Etapa 18, entrega 2): selector en Ajustes y etiqueta en Aprende ---
+test('Ajustes de «Datos y copia» tiene el selector «Idioma que estudias», con las opciones vacías', () => {
+  const fold = html.match(/<details id="data-fold" class="fold">([\s\S]*?)<\/details>/)[1];
+  const settings = fold.slice(fold.indexOf('<h3 class="fold-title">Ajustes</h3>'));
+  const picker = settings.match(/<fieldset class="field lang-picker" id="lang-picker">([\s\S]*?)<\/fieldset>/)?.[1];
+  assert.ok(picker, 'falta el fieldset #lang-picker dentro de Ajustes');
+  assert.match(picker, /<legend>Idioma que estudias<\/legend>/);
+  // Las opciones las pinta js/screens/language-picker.js desde LANGUAGES
+  assert.match(picker, /<div class="segmented" id="lang-options"><\/div>/);
+  assert.ok(settings.indexOf('id="lang-picker"') < settings.indexOf('id="data-settings-open"'), 'el idioma va antes de «Ajustes del estudio»');
+});
+test('el selector de idioma tiene el botón «Cambiar idioma», desactivado hasta elegir otro idioma (R8)', () => {
+  const picker = html.match(/<fieldset class="field lang-picker" id="lang-picker">([\s\S]*?)<\/fieldset>/)?.[1] ?? '';
+  // Los radios solo eligen: el cambio (y la recarga) lo hace este botón, justo después del grupo
+  assert.match(picker, /<div class="segmented" id="lang-options"><\/div>\s*<button type="button" class="button button-secondary lang-switch" id="lang-switch" disabled>Cambiar idioma<\/button>/);
+});
+test('Ajustes tiene una zona de avisos (role="status") para cuando no se puede guardar el idioma', () => {
+  const fold = html.match(/<details id="data-fold" class="fold">([\s\S]*?)<\/details>/)[1];
+  const settings = fold.slice(fold.indexOf('<h3 class="fold-title">Ajustes</h3>'));
+  assert.match(settings, /<div id="lang-notice" class="notice" role="status" hidden><\/div>/);
+});
+test('junto al título de Aprende hay una etiqueta del idioma, oculta por defecto, que lleva a Progreso', () => {
+  const learn = sectionOf('learn');
+  assert.match(learn, /<h1 class="plaque" tabindex="-1"><span class="line-dot" aria-hidden="true"><\/span>Aprende<\/h1>\s*<a class="text-link lang-tag" id="learn-lang" href="#\/progreso" hidden><span id="learn-lang-name"><\/span> <span aria-hidden="true">›<\/span><\/a>/);
 });
 test('Palabras ya no tiene Importar ni Exportar, y conserva Añadir y el mazo', () => {
   const vocab = sectionOf('vocabulary');
@@ -740,4 +764,16 @@ test('todos los id de index.html son únicos', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   const repeated = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   assert.deepEqual(repeated, []);
+});
+
+test('screen-french-only tiene título enfocable, la nota y el enlace de vuelta', () => {
+  const section = sectionOf('french-only');
+  assert.match(section, /<section id="screen-french-only" class="screen" hidden>/);
+  assert.match(section, /<h1 class="plaque" tabindex="-1">[\s\S]*<span id="french-only-title"><\/span><\/h1>/);
+  assert.match(section, /<p class="notice" id="french-only-note">Por ahora, solo en francés\.<\/p>/);
+  assert.match(section, /<p class="back-link"><a class="text-link" id="french-only-back" href="#\/aprende"><span aria-hidden="true">‹<\/span> <span id="french-only-back-label">Aprende<\/span><\/a><\/p>/);
+});
+
+test('Aprende tiene la nota de lo que es solo de francés, oculta', () => {
+  assert.match(html, /<p class="notice" id="learn-french-note" hidden>Las lecciones y las frases, por ahora, solo en francés\.<\/p>/);
 });

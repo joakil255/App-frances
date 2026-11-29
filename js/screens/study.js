@@ -8,11 +8,8 @@ import { RATES } from '../lib/speech.js';
 import { localDate, addDays } from '../lib/dates.js';
 import { ANSWERS, newCard, review, previewDays, directionOf } from '../lib/scheduler.js';
 import { buildQueue, countDueOn } from '../lib/queue.js';
-import { playFrench } from './voice.js';
+import { playWord } from './voice.js';
 
-// Los botones de dirección de index.html siguen con los valores fr-es y es-fr; el ajuste guardado es genérico
-const SETTING_OF_RADIO = { 'fr-es': 'to-es', 'es-fr': 'from-es' };
-const RADIO_OF_SETTING = { 'to-es': 'fr-es', 'from-es': 'es-fr' };
 const ALGORITHM_NAMES = { sm2: 'SM-2 simplificado', leitner: 'Leitner' };
 const ANSWER_NAMES = { again: 'Otra vez', hard: 'Difícil', good: 'Bien', easy: 'Fácil' };
 
@@ -21,9 +18,21 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Cuándo vuelve la tarjeta: «hoy», «1 día», «8 días»
 const whenText = (days) => (days === 0 ? 'hoy' : plural(days, 'día', 'días'));
 
+// Nombre de cada dirección con el idioma: «Francés → español», «Español → francés»
+export function directionLabels({ name }) {
+  return { 'to-es': `${name} → español`, 'from-es': `Español → ${name.toLowerCase()}` };
+}
+
+// Textos de la tarjeta que nombran el idioma
+export function studyTexts({ name }) {
+  const lower = name.toLowerCase();
+  return { front: name, listen: `Oír en ${lower}`, listenExample: `Oír la frase de ejemplo en ${lower}` };
+}
+
 export function initStudy({ wordStore, studyStore, synth, language, now = () => new Date() }) {
   const lang = language.code;
-  const directionNames = { 'to-es': `${language.name} → español`, 'from-es': `Español → ${language.name.toLowerCase()}` };
+  const directionNames = directionLabels(language);
+  const texts = studyTexts(language);
   const screen = $('#screen-study');
   const notice = $('#study-notice');
   const summary = $('#study-summary');
@@ -39,6 +48,12 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
   const newPerDayInput = $('#settings-new-per-day');
   const newPerDayError = $('#settings-error-new-per-day');
   const settingsFormError = $('.form-error', settingsDialog);
+
+  // Textos y lang del idioma activo (con francés, los mismos de index.html)
+  for (const [value, label] of Object.entries(directionNames)) $(`label[for="settings-direction-${value}"]`).textContent = label;
+  for (const button of screen.querySelectorAll('[data-listen]')) button.setAttribute('aria-label', texts.listen);
+  $('[data-listen-example]', back).setAttribute('aria-label', texts.listenExample);
+  for (const node of back.querySelectorAll('[lang]')) node.setAttribute('lang', language.htmlLang);
 
   // null fuera de una sesión; si no, { answered, tally, current: { item, word } }
   let session = null;
@@ -121,13 +136,13 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
     $('#study-progress').textContent = `Tarjeta ${session.answered + 1} de ${total}`;
     $('#study-bar-fill').style.width = `${(session.answered / total) * 100}%`;
 
-    const frenchFront = item.direction === directionOf(lang, 'to-es');
-    $('.study-lang', front).textContent = frenchFront ? 'Francés' : 'Español';
+    const termFront = item.direction === directionOf(lang, 'to-es');
+    $('.study-lang', front).textContent = termFront ? texts.front : 'Español';
     const frontWord = $('.study-word', front);
-    frontWord.textContent = frenchFront ? word.term : word.meaning;
-    if (frenchFront) frontWord.setAttribute('lang', 'fr');
+    frontWord.textContent = termFront ? word.term : word.meaning;
+    if (termFront) frontWord.setAttribute('lang', language.htmlLang);
     else frontWord.removeAttribute('lang');
-    $('[data-listen]', front).hidden = !frenchFront;
+    $('[data-listen]', front).hidden = !termFront;
 
     $('.study-fr', back).textContent = word.term;
     $('.study-es', back).textContent = word.meaning;
@@ -198,15 +213,15 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
 
   function listen() {
     if (!session?.current) return;
-    playFrench({ synth, text: session.current.word.term, rate: RATES.normal, notice });
+    playWord({ synth, text: session.current.word.term, rate: RATES.normal, notice, language });
   }
-  // Lee la frase de ejemplo: no gira la tarjeta ni califica, y playFrench corta el audio anterior
+  // Lee la frase de ejemplo: no gira la tarjeta ni califica, y playWord corta el audio anterior
   function listenExample() {
     if (!session?.current?.word.exampleTerm) return;
-    playFrench({ synth, text: session.current.word.exampleTerm, rate: RATES.normal, notice });
+    playWord({ synth, text: session.current.word.exampleTerm, rate: RATES.normal, notice, language });
   }
-  // El francés se ve en el reverso siempre y en el anverso solo si la dirección es francés → español
-  const frenchVisible = () => !back.hidden || session?.current?.item.direction === directionOf(lang, 'to-es');
+  // La palabra del idioma se ve en el reverso siempre y en el anverso solo si la dirección es idioma → español
+  const termVisible = () => !back.hidden || session?.current?.item.direction === directionOf(lang, 'to-es');
 
   $('#study-start').addEventListener('click', startSession);
   reveal.addEventListener('click', revealAnswer);
@@ -234,7 +249,7 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
       event.preventDefault();
       answer(ANSWERS[Number(event.key) - 1]);
     } else if (event.key === 'o' || event.key === 'O') {
-      if (!frenchVisible()) return;
+      if (!termVisible()) return;
       event.preventDefault();
       listen();
     }
@@ -252,7 +267,7 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
   function openSettings(opener) {
     settingsOpener = opener;
     const { settings } = studyStore.getState();
-    settingsForm.elements.direction.value = RADIO_OF_SETTING[settings.direction];
+    settingsForm.elements.direction.value = settings.direction;
     settingsForm.elements.algorithm.value = settings.algorithm;
     newPerDayInput.value = String(settings.newPerDay);
     setNewPerDayError('');
@@ -271,9 +286,8 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
     event.preventDefault();
     setNewPerDayError('');
     settingsFormError.hidden = true;
-    const radio = settingsForm.elements.direction.value;
     const input = {
-      direction: SETTING_OF_RADIO[radio] ?? radio, // sin elegir ('') llega tal cual y da «Elige una dirección.»
+      direction: settingsForm.elements.direction.value, // sin elegir ('') da «Elige una dirección.»
       algorithm: settingsForm.elements.algorithm.value,
       newPerDay: newPerDayInput.value,
     };
