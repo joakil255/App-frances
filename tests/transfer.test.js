@@ -6,6 +6,7 @@ import {
 import { sortWords } from '../js/lib/words.js';
 import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
+import { german } from '../js/lang/de.js';
 import { fake, registryWith } from './helpers/fake-language.js';
 
 // La app con solo francés, como hoy
@@ -359,4 +360,20 @@ test('un CSV con frances e italiano va a fr e ignora las columnas italianas', ()
   assert.equal(read.fatal, null);
   assert.equal(read.lang, 'fr');
   assert.deepEqual(read.ignoredColumns, ['italiano', 'ejemplo_italiano']);
+});
+
+test('un CSV alemán con género y plural, con comas entre comillas, y su vuelta', () => {
+  const ALL = { activeLang: 'fr', languages: registryWith(french, italian, german) };
+  const text = csv('aleman,espanol,genero,plural', 'das Haus,la casa,n,die Häuser',
+    '"die Straße",la calle,Femenino,"die Straßen, die Gassen"', 'das Auto,el auto,n,Autos');
+  const read = readImport(text, 'v.csv', ALL);
+  assert.equal(read.fatal, null);
+  assert.equal(read.lang, 'de');
+  assert.deepEqual(read.rows.map((r) => r.input.fields.gender), ['n', 'f', 'n']);
+  assert.equal(read.rows[1].input.fields.plural, 'die Straßen, die Gassen');
+  const plan = planImport(read.rows, [], german);
+  assert.equal(plan.newWords.length, 2);
+  assert.deepEqual(plan.invalid, [{ row: 4, reasons: ['El plural lleva «die» y mayúscula: die Häuser.'] }]);
+  const back = readImport(exportCsv(plan.newWords.map((n) => n.word), german), 'v.csv', ALL);
+  assert.deepEqual(back.rows.map((r) => r.input.fields), plan.newWords.map((n) => n.word.fields));
 });

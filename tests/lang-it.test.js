@@ -145,3 +145,9 @@ test('checkAnswer: vacío y errores reales', () => {
   assert.deepEqual(italian.checkAnswer("l'amico", "l'amica", NO_ACCENTS), { correct: false, accentOnly: false });
   assert.deepEqual(italian.checkAnswer("l' amico", "l'amico", NO_ACCENTS), { correct: true, accentOnly: false });
 });
+
+test('textos de la opción de acentos', () => {
+  assert.deepEqual(italian.formHints, { accent: 'el acento' });
+  assert.equal(italian.exactLabel, 'Exigir acentos');
+  assert.equal(italian.exactHelp, 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.');
+});

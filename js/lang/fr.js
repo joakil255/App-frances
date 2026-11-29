@@ -44,6 +44,9 @@ export const french = {
   }],
   adjectiveFem: 'francesa',
   deck: { url: 'data/a1-deck.json', name: '100 palabras A1' },
+  formHints: { accent: 'el acento' },
+  exactLabel: 'Exigir acentos',
+  exactHelp: 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.',
   normalizeTerm: normalizeFrenchWord,
   cleanFields(raw) {
     const gender = raw.gender;
