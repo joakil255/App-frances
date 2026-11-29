@@ -1,0 +1,268 @@
+{
+  "format": "app-frances-vocabulario",
+  "version": 3,
+  "lang": "de",
+  "exportedAt": "2026-11-29T00:00:00.000Z",
+  "words": [
+    {
+      "term": "hallo",
+      "meaning": "hola",
+      "exampleTerm": "Hallo, Lena! Wie geht's?",
+      "exampleMeaning": "¡Hola, Lena! ¿Cómo estás?",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "hallo"
+    },
+    {
+      "term": "tschüss",
+      "meaning": "chao",
+      "exampleTerm": "Tschüss, bis morgen!",
+      "exampleMeaning": "¡Chao, hasta mañana!",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "tschüss"
+    },
+    {
+      "term": "danke",
+      "meaning": "gracias",
+      "exampleTerm": "Danke für deine Hilfe!",
+      "exampleMeaning": "¡Gracias por tu ayuda!",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "danke"
+    },
+    {
+      "term": "bitte",
+      "meaning": "por favor",
+      "exampleTerm": "Einen Kaffee, bitte.",
+      "exampleMeaning": "Un café, por favor.",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "bitte"
+    },
+    {
+      "term": "der Freund",
+      "meaning": "el amigo",
+      "exampleTerm": "Paul ist ein Freund von mir.",
+      "exampleMeaning": "Paul es un amigo mío.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "m",
+        "plural": "die Freunde"
+      },
+      "lemma": "Freund"
+    },
+    {
+      "term": "die Frau",
+      "meaning": "la mujer",
+      "exampleTerm": "Die Frau liest ein Buch.",
+      "exampleMeaning": "La mujer lee un libro.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "f",
+        "plural": "die Frauen"
+      },
+      "lemma": "Frau"
+    },
+    {
+      "term": "das Kind",
+      "meaning": "el niño, la niña",
+      "exampleTerm": "Das Kind spielt im Garten.",
+      "exampleMeaning": "El niño juega en el jardín.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "n",
+        "plural": "die Kinder"
+      },
+      "lemma": "Kind"
+    },
+    {
+      "term": "das Mädchen",
+      "meaning": "la niña, la chica",
+      "exampleTerm": "Das Mädchen heißt Mia.",
+      "exampleMeaning": "La niña se llama Mia.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "n",
+        "plural": "die Mädchen"
+      },
+      "lemma": "Mädchen"
+    },
+    {
+      "term": "das Haus",
+      "meaning": "la casa",
+      "exampleTerm": "Das Haus ist sehr groß.",
+      "exampleMeaning": "La casa es muy grande.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "n",
+        "plural": "die Häuser"
+      },
+      "lemma": "Haus"
+    },
+    {
+      "term": "die Küche",
+      "meaning": "la cocina",
+      "exampleTerm": "Wir essen in der Küche.",
+      "exampleMeaning": "Comemos en la cocina.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "f",
+        "plural": "die Küchen"
+      },
+      "lemma": "Küche"
+    },
+    {
+      "term": "der Tisch",
+      "meaning": "la mesa",
+      "exampleTerm": "Das Buch liegt auf dem Tisch.",
+      "exampleMeaning": "El libro está sobre la mesa.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "m",
+        "plural": "die Tische"
+      },
+      "lemma": "Tisch"
+    },
+    {
+      "term": "der Kühlschrank",
+      "meaning": "el refrigerador",
+      "exampleTerm": "Die Milch ist im Kühlschrank.",
+      "exampleMeaning": "La leche está en el refrigerador.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "m",
+        "plural": "die Kühlschränke"
+      },
+      "lemma": "Kühlschrank"
+    },
+    {
+      "term": "das Wasser",
+      "meaning": "el agua",
+      "exampleTerm": "Das Wasser ist kalt.",
+      "exampleMeaning": "El agua está fría.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "n",
+        "plural": null
+      },
+      "lemma": "Wasser"
+    },
+    {
+      "term": "der Kaffee",
+      "meaning": "el café",
+      "exampleTerm": "Ich trinke jeden Morgen Kaffee.",
+      "exampleMeaning": "Tomo café todas las mañanas.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "m",
+        "plural": "die Kaffees"
+      },
+      "lemma": "Kaffee"
+    },
+    {
+      "term": "das Brot",
+      "meaning": "el pan",
+      "exampleTerm": "Ich kaufe Brot beim Bäcker.",
+      "exampleMeaning": "Compro pan en la panadería.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "n",
+        "plural": "die Brote"
+      },
+      "lemma": "Brot"
+    },
+    {
+      "term": "der Apfel",
+      "meaning": "la manzana",
+      "exampleTerm": "Der Apfel ist sehr süß.",
+      "exampleMeaning": "La manzana está muy dulce.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "m",
+        "plural": "die Äpfel"
+      },
+      "lemma": "Apfel"
+    },
+    {
+      "term": "sein",
+      "meaning": "ser, estar",
+      "exampleTerm": "Ich bin aus Chile.",
+      "exampleMeaning": "Soy de Chile.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "sein"
+    },
+    {
+      "term": "haben",
+      "meaning": "tener",
+      "exampleTerm": "Hast du heute Zeit?",
+      "exampleMeaning": "¿Tienes tiempo hoy?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "haben"
+    },
+    {
+      "term": "heißen",
+      "meaning": "llamarse",
+      "exampleTerm": "Ich heiße Ana. Und du?",
+      "exampleMeaning": "Me llamo Ana. ¿Y tú?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "heißen"
+    },
+    {
+      "term": "aufräumen",
+      "meaning": "ordenar",
+      "exampleTerm": "Heute räume ich mein Zimmer auf.",
+      "exampleMeaning": "Hoy ordeno mi pieza.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null,
+        "plural": null
+      },
+      "lemma": "aufräumen"
+    }
+  ]
+}

@@ -135,3 +135,9 @@ test('csv: columnas del francés y género', () => {
   assert.equal(field.format('m'), 'm');
   assert.equal(field.format(null), '');
 });
+
+test('textos de la opción de acentos', () => {
+  assert.deepEqual(french.formHints, { accent: 'el acento' });
+  assert.equal(french.exactLabel, 'Exigir acentos');
+  assert.equal(french.exactHelp, 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.');
+});

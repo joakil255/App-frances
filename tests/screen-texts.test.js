@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
+import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
-import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote } from '../js/screens/vocabulary.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
-import { quizTexts } from '../js/screens/quiz.js';
+import { quizTexts, feedbackTitle } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -113,6 +114,8 @@ test('con francés, los textos del quiz son idénticos a los de hoy', () => {
       dictation: 'Oyes una frase en francés y la escribes.',
     },
     listen: 'Oír en francés',
+    exactLabel: 'Exigir acentos',
+    exactHelp: 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.',
   });
   for (const text of Object.values(texts.modes)) assert.ok(html.includes(`>${text}<`), text);
   assert.ok(html.includes(`>${texts.answer.write}<`));
@@ -125,6 +128,29 @@ test('con italiano, el quiz nombra el italiano', () => {
   assert.equal(texts.modes.writeName, 'Escribir en italiano');
   assert.equal(texts.modes.dictation, 'Oyes una frase en italiano y la escribes.');
   assert.equal(texts.listen, 'Oír en italiano');
+});
+
+test('el quiz trae la etiqueta y la ayuda de la casilla por idioma', () => {
+  for (const lang of [french, italian]) {
+    const texts = quizTexts(lang);
+    assert.equal(texts.exactLabel, 'Exigir acentos');
+    assert.ok(html.includes(`>${texts.exactLabel}<`));
+    assert.ok(html.includes(`>${texts.exactHelp}<`));
+  }
+  assert.equal(quizTexts(german).exactLabel, german.exactLabel);
+  assert.equal(quizTexts(german).exactHelp, german.exactHelp);
+});
+
+test('feedbackTitle nombra el aviso según el idioma', () => {
+  const fr = french.formHints;
+  assert.equal(feedbackTitle({ correct: true, accentOnly: true }, fr), 'Correcto, pero ojo con el acento');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true }, fr), 'Solo te falló el acento');
+  assert.equal(feedbackTitle({ correct: true, accentOnly: false }, fr), 'Correcto');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: false }, fr), 'Incorrecto');
+  const de = german.formHints;
+  assert.equal(feedbackTitle({ correct: true, accentOnly: true, formHint: 'case' }, de), 'Correcto, pero ojo con la mayúscula');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true, formHint: 'case' }, de), 'Solo te falló la mayúscula');
+  assert.equal(feedbackTitle({ correct: false, accentOnly: true, formHint: 'accent' }, de), 'Solo te falló la diéresis o la ß');
 });
 
 // --- Cableado (en el código de las pantallas) ---
@@ -166,4 +192,49 @@ test('sin voz del idioma, el quiz no muestra los botones de escuchar', () => {
   const quiz = source('quiz');
   assert.match(quiz, /promptListen\.hidden = mode !== 'choice' \|\| voiceReady === false;/);
   assert.match(quiz, /\$\('#quiz-feedback-listen'\)\.hidden = mode === 'choice' \|\| voiceReady === false;/);
+});
+
+const FILTER_FR = [
+  { value: 'all', label: 'Todos' }, { value: 'm', label: 'Masculino' },
+  { value: 'f', label: 'Femenino' }, { value: 'none', label: 'Sin género' },
+];
+
+test('genderFilterOptions: francés e italiano como index.html; alemán agrega Neutro', () => {
+  assert.deepEqual(genderFilterOptions(french), FILTER_FR);
+  assert.deepEqual(genderFilterOptions(italian), FILTER_FR);
+  assert.deepEqual(genderFilterOptions(german), [
+    FILTER_FR[0], FILTER_FR[1], FILTER_FR[2], { value: 'n', label: 'Neutro' }, FILTER_FR[3],
+  ]);
+  assert.deepEqual(genderFilterOptions({ formFields: [] }), []);
+});
+
+test('genderFilterValue: sin campo de género no filtra', () => {
+  assert.equal(genderFilterValue({ formFields: [] }, ''), 'all');
+  assert.equal(genderFilterValue(german, 'n'), 'n');
+});
+
+test('genderName: etiqueta en minúsculas; null es «sin género»; sin campo, null', () => {
+  assert.equal(genderName(french, 'm'), 'masculino');
+  assert.equal(genderName(french, null), 'sin género');
+  assert.equal(genderName(german, 'n'), 'neutro');
+  assert.equal(genderName({ formFields: [] }, 'm'), null);
+});
+
+test('extraLines: un elemento por campo de texto con valor', () => {
+  assert.deepEqual(extraLines(french, { fields: { gender: 'm' } }), []);
+  assert.deepEqual(extraLines(german, { fields: { gender: 'n', plural: 'die Häuser' } }), [{ label: 'Plural', value: 'die Häuser' }]);
+  assert.deepEqual(extraLines(german, { fields: { gender: 'n', plural: null } }), []);
+  assert.deepEqual(extraLines(german, {}), []);
+});
+
+test('wordMeta: la ficha francesa sigue diciendo «masculino · Comida»', () => {
+  assert.equal(wordMeta(french, { fields: { gender: 'm' }, category: 'Comida' }), 'masculino · Comida');
+  assert.equal(wordMeta(french, { fields: { gender: null }, category: '' }), 'sin género');
+  assert.equal(wordMeta(german, { fields: { gender: 'n' }, category: 'Casa' }), 'neutro · Casa');
+  assert.equal(wordMeta({ formFields: [] }, { category: 'Casa' }), 'Casa');
+});
+
+test('vocabStartText toma nivel y número del nombre del mazo', () => {
+  assert.equal(vocabStartText({ deck: { name: '100 palabras A1' } }), 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
+  assert.equal(vocabStartText({ deck: { name: '20 palabras A1-A2' } }), 'Empieza con 20 palabras frecuentes de nivel A1-A2 o añade las tuyas.');
 });

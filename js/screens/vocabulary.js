@@ -9,7 +9,6 @@ import { RATES } from '../lib/speech.js';
 import { playWord } from './voice.js';
 import { resolveRoute } from '../lib/router.js';
 
-const GENDER_NAMES = { m: 'masculino', f: 'femenino' };
 // El formulario conserva sus nombres (fr, es, …); la palabra usa los del esquema 3
 const WORD_KEY = { fr: 'term', es: 'meaning', category: 'category', exampleFr: 'exampleTerm', exampleEs: 'exampleMeaning' };
 const FORM_FIELD = { term: 'fr', meaning: 'es', exampleTerm: 'exampleFr', exampleMeaning: 'exampleEs' };
@@ -63,7 +62,8 @@ export function vocabTexts({ name, deck }) {
 export function vocabStartText({ deck }) {
   const count = deck?.name.match(/^\d+/)?.[0];
   if (!count) return 'Añade las tuyas para empezar.';
-  return `Empieza con ${count} palabras frecuentes de nivel A1 o añade las tuyas.`;
+  const level = deck.name.match(/palabras (\S+)$/)?.[1] ?? 'A1';
+  return `Empieza con ${count} palabras frecuentes de nivel ${level} o añade las tuyas.`;
 }
 
 // Botones de opción de un campo «choice»: los mismos ids de siempre (form-gender-m, …; el valor vacío es «none»)
@@ -71,13 +71,65 @@ export function choiceInputs({ key, options }) {
   return options.map(({ value, label }) => ({ id: `form-${key}-${value || 'none'}`, name: key, value, label }));
 }
 
-export const hasGenderField = (language) => language.formFields.some((field) => field.key === 'gender');
+const genderField = (language) => language.formFields.find((field) => field.key === 'gender');
+export const hasGenderField = (language) => Boolean(genderField(language));
+
+// Opciones del filtro de género: «Todos» y las del idioma (el valor vacío pasa a «none»)
+export function genderFilterOptions(language) {
+  const field = genderField(language);
+  if (!field) return [];
+  return [{ value: 'all', label: 'Todos' }, ...field.options.map(({ value, label }) => ({ value: value || 'none', label }))];
+}
+
+// Valor del filtro: sin campo de género el selector está oculto y no debe filtrar
+export const genderFilterValue = (language, value) => (hasGenderField(language) ? value : 'all');
+
+// Nombre del género en minúsculas («masculino»); null si el idioma no tiene género
+export function genderName(language, gender) {
+  const field = genderField(language);
+  if (!field) return null;
+  return field.options.find((option) => option.value === (gender ?? ''))?.label.toLowerCase() ?? 'sin género';
+}
+
+// Líneas extra de la palabra: un campo de texto con valor (p. ej. el plural alemán)
+export function extraLines(language, word) {
+  return language.formFields
+    .filter((field) => field.kind === 'text' && word.fields?.[field.key])
+    .map((field) => ({ label: field.display ?? field.label, value: word.fields[field.key] }));
+}
+
+// Texto de la ficha bajo la traducción: «masculino · Comida»
+export function wordMeta(language, word) {
+  return [genderName(language, word.fields?.gender), word.category].filter(Boolean).join(' · ');
+}
+
+// Rellena un párrafo con «Etiqueta: valor» (el valor con el lang del idioma); lo oculta si no hay líneas
+export function fillExtraLines(node, lines, htmlLang) {
+  node.replaceChildren(...lines.flatMap(({ label, value }, i) => [
+    ...(i ? [document.createTextNode(' · ')] : []),
+    document.createTextNode(`${label}: `),
+    Object.assign(document.createElement('span'), { textContent: value, lang: htmlLang }),
+  ]));
+  node.hidden = lines.length === 0;
+}
 
 // «Se añadirán N palabras a ‹Idioma›»: se dice si el archivo va a otro idioma que el activo
 // o si hay más de un idioma en uso (inUse null = aún sin cargar). Solo francés: no se ve.
 export function importLangNote({ inUse, fileLang, activeLang, n, target }) {
   if (fileLang === activeLang && !(inUse?.length > 1)) return null;
   return n === 1 ? `Se añadirá 1 palabra a ${target}.` : `Se añadirán ${n} palabras a ${target}.`;
+}
+
+// Campo de texto del idioma (p. ej. el plural alemán)
+function textField(field, htmlLang) {
+  return el('div', { className: 'field' }, [
+    el('label', { text: field.label, attrs: { for: `form-${field.key}` } }),
+    el('input', { attrs: {
+      type: 'text', id: `form-${field.key}`, name: field.key, lang: htmlLang, autocapitalize: 'none', autocorrect: 'off',
+      spellcheck: 'false', autocomplete: 'off', 'aria-describedby': `error-${field.key}`,
+    } }),
+    el('p', { className: 'field-error', attrs: { id: `error-${field.key}`, hidden: '' } }),
+  ]);
 }
 
 // Grupo de opciones de un campo del idioma, con el mismo HTML que tenía el género
@@ -128,12 +180,17 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
   const texts = vocabTexts(language);
   const langFields = language.formFields.map((field) => field.key);
   const FORM_FIELDS = ['fr', 'es', ...langFields, 'category', 'exampleFr', 'exampleEs'];
-  const isChoice = (field) => langFields.includes(field);
+  const choiceKeys = language.formFields.filter((field) => field.kind === 'choice').map((field) => field.key);
+  const isChoice = (field) => choiceKeys.includes(field);
   $('label[for="form-fr"]', form).textContent = texts.term;
   $('label[for="form-example-fr"]', form).textContent = texts.example;
   $('label[for="vocab-search"]').textContent = texts.search;
-  $('#form-lang-fields', form).replaceChildren(...language.formFields.map(choiceFieldset));
+  $('#form-lang-fields', form).replaceChildren(...language.formFields.map((field) => (field.kind === 'choice' ? choiceFieldset(field) : textField(field, language.htmlLang))));
   genderSelect.closest('.field').hidden = !hasGenderField(language);
+  // Opciones del filtro según el idioma; se conserva la elegida si sigue existiendo
+  const keptGender = genderSelect.value;
+  genderSelect.replaceChildren(...genderFilterOptions(language).map(({ value, label }) => el('option', { text: label, attrs: { value } })));
+  if ([...genderSelect.options].some((option) => option.value === keptGender)) genderSelect.value = keptGender;
   for (const id of ['#vocab-deck', '#vocab-start-deck']) $(id).textContent = texts.deck ?? '';
   // Sin mazo: no se ofrece y «Añadir palabra» pasa a ser la acción principal del bloque de inicio
   $('.vocab-start-deck-text', startBlock).textContent = vocabStartText(language);
@@ -226,7 +283,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
 
   function render() {
     const all = wordsOfLang(store.getWords(), language.code);
-    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderSelect.value }, language);
+    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderFilterValue(language, genderSelect.value) }, language);
     list.replaceChildren(...shown.map(wordRow));
     count.textContent = `${shown.length} de ${plural(all.length, 'palabra', 'palabras')}`;
     const noWords = all.length === 0;
@@ -259,12 +316,11 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
     currentWord = word;
     $('#detail-fr').textContent = word.term;
     $('.detail-es', detail).textContent = word.meaning;
-    const gender = hasGenderField(language) ? GENDER_NAMES[word.fields?.gender] ?? 'sin género' : null;
-    const meta = [gender, word.category].filter(Boolean).join(' · ');
     $('.detail-meta', detail).replaceChildren(
-      el('span', { text: meta }),
+      el('span', { text: wordMeta(language, word) }),
       ...(word.needsReview ? [el('span', { className: 'tag-review', text: 'Revisar' })] : []),
     );
+    fillExtraLines($('.detail-extra', detail), extraLines(language, word), language.htmlLang);
     const example = $('.detail-example', detail);
     example.hidden = !word.exampleTerm;
     $('.example-fr', detail).textContent = word.exampleTerm;
@@ -332,6 +388,10 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
     }
     for (const key of langFields) {
       const value = word ? word.fields?.[key] ?? '' : '';
+      if (!isChoice(key)) {
+        form.elements[key].value = value;
+        continue;
+      }
       const radio = form.querySelector(`input[name="${key}"][value="${CSS.escape(value)}"]`);
       if (radio) radio.checked = true;
     }
@@ -350,7 +410,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
       lang: language.code,
       term: form.elements.fr.value,
       meaning: form.elements.es.value,
-      fields: Object.fromEntries(langFields.map((key) => [key, form.elements[key].value])),
+      fields: Object.fromEntries(langFields.map((key) => [key, form.elements[key].value])), // los radios dan el valor del marcado
       category: form.elements.category.value,
       exampleTerm: form.elements.exampleFr.value,
       exampleMeaning: form.elements.exampleEs.value,

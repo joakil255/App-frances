@@ -93,3 +93,8 @@ test('normalizeAnswer y foldAccents', () => {
   assert.equal(foldAccents("l'œuf élève ça"), "l'oeuf eleve ca");
   assert.equal(foldAccents('Æ'), 'AE');
 });
+
+test('normalizeAnswer con keepCase conserva las mayúsculas', () => {
+  assert.equal(normalizeAnswer(' Haus. ', { keepCase: true }), 'Haus');
+  assert.equal(normalizeAnswer('Haus'), 'haus');
+});

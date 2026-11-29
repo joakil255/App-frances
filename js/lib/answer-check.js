@@ -5,11 +5,10 @@
 const APOSTROPHES = /[’‘ʼ]/g;
 const PUNCTUATION = /[.,;:!?¿¡«»"“”…()]/g;
 
-// Forma comparable: NFC, minúsculas, apóstrofo recto, sin puntuación ni espacios de más
-export function normalizeAnswer(text) {
-  return String(text ?? '')
-    .normalize('NFC')
-    .toLowerCase()
+// Forma comparable: NFC, minúsculas (salvo keepCase), apóstrofo recto, sin puntuación ni espacios de más
+export function normalizeAnswer(text, { keepCase = false } = {}) {
+  const base = String(text ?? '').normalize('NFC');
+  return (keepCase ? base : base.toLowerCase())
     .replace(APOSTROPHES, "'")
     .replace(PUNCTUATION, ' ')
     .replace(/\s+/g, ' ') // \s incluye el espacio no separable y el fino del francés

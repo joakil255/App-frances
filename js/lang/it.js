@@ -48,6 +48,9 @@ export const italian = {
   }],
   adjectiveFem: 'italiana',
   deck: { url: 'data/it-deck.json', name: '20 palabras A1' },
+  formHints: { accent: 'el acento' },
+  exactLabel: 'Exigir acentos',
+  exactHelp: 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.',
   normalizeTerm: normalizeItalianWord,
   cleanFields(raw) {
     const gender = raw.gender;
