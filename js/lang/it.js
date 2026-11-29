@@ -46,7 +46,7 @@ export const italian = {
     options: [{ value: 'm', label: 'Masculino' }, { value: 'f', label: 'Femenino' }, { value: '', label: 'Sin género' }],
   }],
   adjectiveFem: 'italiana',
-  deck: null,
+  deck: { url: 'data/it-deck.json', name: '20 palabras A1' },
   normalizeTerm: normalizeItalianWord,
   cleanFields(raw) {
     const gender = raw.gender;

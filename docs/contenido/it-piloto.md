@@ -1,6 +1,6 @@
 # Mazo piloto de italiano: 20 palabras A1
 
-**Estado: Pendiente de revisión del usuario.** Nada de este contenido está validado todavía.
+**Estado: Aprobado por el usuario el 2026-11-29**, con las dos marcas REVISAR conservadas tal como están escritas (ver «Decisiones»).
 
 Este documento es una propuesta de mazo inicial para el italiano. Nada de esto entra en la app hasta que lo apruebes. Cuando lo apruebes (con tus correcciones, si hace falta), se convertirá en el archivo `data/it-deck.json` y aparecerá en Vocabulario, con el italiano como idioma activo, el botón «Añadir 20 palabras A1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
 
@@ -70,6 +70,8 @@ Cómo leer las tablas:
 | parlare | hablar | — | Parli italiano? | ¿Hablas italiano? |  |
 
 ## Notas para la revisión
+
+Decisiones (2026-11-29): «gli spaghetti» queda como «los espaguetis» y «essere» como «ser, estar».
 
 Entradas marcadas con REVISAR, con el motivo de la duda:
 

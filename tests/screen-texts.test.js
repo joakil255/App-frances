@@ -23,12 +23,12 @@ test('con francés, los textos de Palabras son idénticos a los de hoy', () => {
   for (const text of Object.values(vocabTexts(french))) assert.ok(html.includes(`>${text}<`), text);
 });
 
-test('con italiano, las etiquetas dicen el idioma y no hay botón del mazo', () => {
+test('con italiano, las etiquetas dicen el idioma y el botón del mazo muestra 20 palabras', () => {
   assert.deepEqual(vocabTexts(italian), {
     term: 'Italiano (con artículo si es sustantivo)',
     example: 'Ejemplo en italiano (opcional)',
     search: 'Buscar en italiano o español',
-    deck: null,
+    deck: 'Añadir 20 palabras A1',
   });
 });
 

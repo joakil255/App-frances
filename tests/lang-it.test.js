@@ -11,7 +11,7 @@ test('metadatos del italiano', () => {
   assert.equal(italian.htmlLang, 'it');
   assert.equal(italian.voiceLang, 'it-IT');
   assert.equal(italian.adjectiveFem, 'italiana');
-  assert.equal(italian.deck, null);
+  assert.deepEqual(italian.deck, { url: 'data/it-deck.json', name: '20 palabras A1' });
   assert.deepEqual(italian.fieldKeys, ['gender']);
 });
 

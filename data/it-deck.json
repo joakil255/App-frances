@@ -1,0 +1,248 @@
+{
+  "format": "app-frances-vocabulario",
+  "version": 3,
+  "lang": "it",
+  "exportedAt": "2026-11-29T00:00:00.000Z",
+  "words": [
+    {
+      "term": "ciao",
+      "meaning": "hola, chao",
+      "exampleTerm": "Ciao, Marco! Come stai?",
+      "exampleMeaning": "¡Hola, Marco! ¿Cómo estás?",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "ciao"
+    },
+    {
+      "term": "buongiorno",
+      "meaning": "buenos días",
+      "exampleTerm": "Buongiorno, signora!",
+      "exampleMeaning": "¡Buenos días, señora!",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "buongiorno"
+    },
+    {
+      "term": "grazie",
+      "meaning": "gracias",
+      "exampleTerm": "Grazie, sei molto gentile.",
+      "exampleMeaning": "Gracias, eres muy amable.",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "grazie"
+    },
+    {
+      "term": "per favore",
+      "meaning": "por favor",
+      "exampleTerm": "Un caffè, per favore.",
+      "exampleMeaning": "Un café, por favor.",
+      "category": "Saludos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "per favore"
+    },
+    {
+      "term": "l'amico",
+      "meaning": "el amigo",
+      "exampleTerm": "L'amico di Anna si chiama Paolo.",
+      "exampleMeaning": "El amigo de Anna se llama Paolo.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "amico"
+    },
+    {
+      "term": "un'amica",
+      "meaning": "una amiga",
+      "exampleTerm": "Ho un'amica a Roma.",
+      "exampleMeaning": "Tengo una amiga en Roma.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "f"
+      },
+      "lemma": "amica"
+    },
+    {
+      "term": "lo studente",
+      "meaning": "el estudiante",
+      "exampleTerm": "Lo studente legge un libro.",
+      "exampleMeaning": "El estudiante lee un libro.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "studente"
+    },
+    {
+      "term": "uno zio",
+      "meaning": "un tío",
+      "exampleTerm": "Ho uno zio in Italia.",
+      "exampleMeaning": "Tengo un tío en Italia.",
+      "category": "Personas",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "zio"
+    },
+    {
+      "term": "la casa",
+      "meaning": "la casa",
+      "exampleTerm": "La mia casa è in città.",
+      "exampleMeaning": "Mi casa está en la ciudad.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "f"
+      },
+      "lemma": "casa"
+    },
+    {
+      "term": "il letto",
+      "meaning": "la cama",
+      "exampleTerm": "Il letto è comodo.",
+      "exampleMeaning": "La cama es cómoda.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "letto"
+    },
+    {
+      "term": "la cucina",
+      "meaning": "la cocina",
+      "exampleTerm": "Mangiamo in cucina.",
+      "exampleMeaning": "Comemos en la cocina.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "f"
+      },
+      "lemma": "cucina"
+    },
+    {
+      "term": "la porta",
+      "meaning": "la puerta",
+      "exampleTerm": "Chiudi la porta, per favore.",
+      "exampleMeaning": "Cierra la puerta, por favor.",
+      "category": "Casa",
+      "needsReview": false,
+      "fields": {
+        "gender": "f"
+      },
+      "lemma": "porta"
+    },
+    {
+      "term": "l'acqua",
+      "meaning": "el agua",
+      "exampleTerm": "L'acqua è fredda.",
+      "exampleMeaning": "El agua está fría.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "f"
+      },
+      "lemma": "acqua"
+    },
+    {
+      "term": "il caffè",
+      "meaning": "el café",
+      "exampleTerm": "Il caffè è molto buono.",
+      "exampleMeaning": "El café está muy rico.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "caffè"
+    },
+    {
+      "term": "il pane",
+      "meaning": "el pan",
+      "exampleTerm": "Compro il pane ogni mattina.",
+      "exampleMeaning": "Compro pan todas las mañanas.",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "pane"
+    },
+    {
+      "term": "gli spaghetti",
+      "meaning": "los espaguetis",
+      "exampleTerm": "Gli spaghetti sono pronti!",
+      "exampleMeaning": "¡Los espaguetis están listos!",
+      "category": "Comida",
+      "needsReview": false,
+      "fields": {
+        "gender": "m"
+      },
+      "lemma": "spaghetti"
+    },
+    {
+      "term": "essere",
+      "meaning": "ser, estar",
+      "exampleTerm": "Sono di Santiago.",
+      "exampleMeaning": "Soy de Santiago.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "essere"
+    },
+    {
+      "term": "avere",
+      "meaning": "tener",
+      "exampleTerm": "Ho due fratelli.",
+      "exampleMeaning": "Tengo dos hermanos.",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "avere"
+    },
+    {
+      "term": "mangiare",
+      "meaning": "comer",
+      "exampleTerm": "Mangiamo insieme stasera?",
+      "exampleMeaning": "¿Comemos juntos esta noche?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "mangiare"
+    },
+    {
+      "term": "parlare",
+      "meaning": "hablar",
+      "exampleTerm": "Parli italiano?",
+      "exampleMeaning": "¿Hablas italiano?",
+      "category": "Verbos",
+      "needsReview": false,
+      "fields": {
+        "gender": null
+      },
+      "lemma": "parlare"
+    }
+  ]
+}
