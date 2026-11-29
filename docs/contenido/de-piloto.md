@@ -1,8 +1,8 @@
 # Mazo piloto de alemán: 20 palabras A1-A2
 
-**Estado: Pendiente de revisión del usuario.** Nada de este contenido está validado todavía.
+**Estado: Aprobado por el usuario el 2026-11-29**, con las tres marcas REVISAR resueltas tal como están escritas.
 
-Este documento propone el mazo inicial de alemán. Cuando lo apruebes (tal como está o con tus correcciones), se convertirá en el archivo `data/de-deck.json`: en Palabras, con el alemán como idioma activo, aparecerá el botón «Añadir 20 palabras A1-A2». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
+Este documento propone el mazo inicial de alemán. Al aprobarlo, se convirtió en el archivo `data/de-deck.json`: en Palabras, con el alemán como idioma activo, aparecerá el botón «Añadir 20 palabras A1-A2». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
 
 La mayoría son palabras A1 muy frecuentes. Dos son más propias de A2: «der Kühlschrank» y «aufräumen».
 
@@ -76,13 +76,13 @@ Cómo leer las tablas:
 
 ## Notas para la revisión
 
-Entradas marcadas con REVISAR, con el motivo de la duda:
+Entradas marcadas con REVISAR, con el motivo de la duda. Decisiones del usuario (2026-11-29): «tschüss» se queda; «das Wasser» queda sin plural; «der Kaffee» lleva el plural «die Kaffees».
 
 | Alemán | Motivo |
 |---|---|
-| tschüss | Se puede escribir «tschüss» o «tschüs»; las dos formas son correctas y aquí se eligió «tschüss». Además es informal y, aunque se entiende en todas partes, es más típico del norte y centro de Alemania: en Baviera y en Austria se oye mucho «servus» o «ciao». Para despedirse con formalidad se dice «auf Wiedersehen». Decide si te sirve como despedida principal. |
-| das Wasser | No tiene un plural de uso diario, por eso va con «—». Existen «die Wasser» (tipos de agua, aguas de un río o lago) y «die Wässer» (por ejemplo, aguas minerales), pero son de uso técnico. Al pedir en un café se dice «zwei Wasser, bitte» sin cambiar la palabra. Decide si lo dejas sin plural. |
-| der Kaffee | El plural «die Kaffees» es correcto («zwei Kaffees»), pero al pedir también se oye mucho «zwei Kaffee, bitte», sin «-s», porque se entiende como «dos (tazas de) café». Decide si memorizas «die Kaffees» o lo dejas sin plural. |
+| tschüss | Se puede escribir «tschüss» o «tschüs»; las dos formas son correctas y aquí se eligió «tschüss». Además es informal y, aunque se entiende en todas partes, es más típico del norte y centro de Alemania: en Baviera y en Austria se oye mucho «servus» o «ciao». Para despedirse con formalidad se dice «auf Wiedersehen». Decisión: se queda «tschüss». |
+| das Wasser | No tiene un plural de uso diario, por eso va con «—». Existen «die Wasser» (tipos de agua, aguas de un río o lago) y «die Wässer» (por ejemplo, aguas minerales), pero son de uso técnico. Al pedir en un café se dice «zwei Wasser, bitte» sin cambiar la palabra. Decisión: sin plural. |
+| der Kaffee | El plural «die Kaffees» es correcto («zwei Kaffees»), pero al pedir también se oye mucho «zwei Kaffee, bitte», sin «-s», porque se entiende como «dos (tazas de) café». Decisión: plural «die Kaffees». |
 
 Otras cosas que conviene mirar, aunque no llevan la marca:
 

@@ -65,7 +65,7 @@ export const german = {
     { key: 'plural', label: 'Plural (opcional)', kind: 'text', display: 'Plural' },
   ],
   adjectiveFem: 'alemana',
-  deck: null,
+  deck: { url: 'data/de-deck.json', name: '20 palabras A1-A2' },
   formHints: { accent: 'la diéresis o la ß', case: 'la mayúscula' },
   exactLabel: 'Exigir diéresis, ß y mayúsculas',
   exactHelp: 'Si no las exiges, «Hauser» por «Häuser» o «haus» por «Haus» cuenta como acierto, con un aviso.',

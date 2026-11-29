@@ -18,7 +18,7 @@ test('metadatos del alemán', () => {
   assert.equal(german.htmlLang, 'de');
   assert.equal(german.voiceLang, 'de-DE');
   assert.equal(german.adjectiveFem, 'alemana');
-  assert.equal(german.deck, null);
+  assert.deepEqual(german.deck, { url: 'data/de-deck.json', name: '20 palabras A1-A2' });
   assert.deepEqual(german.fieldKeys, ['gender', 'plural']);
   assert.deepEqual(german.formFields, [
     { key: 'gender', label: 'Género', kind: 'choice', options: [
