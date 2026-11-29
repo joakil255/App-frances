@@ -24,6 +24,8 @@ const PRECACHE_URLS = [
   'css/styles.css',
   'js/app.js',
   'js/lib/router.js',
+  'js/lang/fr.js',
+  'js/lang/index.js',
   'js/lib/words.js',
   'js/lib/csv.js',
   'js/lib/transfer.js',
