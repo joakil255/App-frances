@@ -81,7 +81,7 @@ Fallos que el diseño implica, que ninguna prueba normal cubre y que más pueden
 
 ---
 
-### Tarea 1: el módulo francés y el registro
+### Task 1: el módulo francés y el registro
 
 **Archivos:**
 - Crear: `js/lang/fr.js`, `js/lang/index.js`, `tests/lang-fr.test.js`, `tests/lang-registry.test.js` y `tests/helpers/fake-language.js`.
@@ -140,7 +140,7 @@ export const languageRegistry = { get: getLanguage, codes: () => LANGUAGES.map((
 
 ---
 
-### Tarea 2: palabras en el esquema 3 (núcleo, almacén y migración)
+### Task 2: palabras en el esquema 3 (núcleo, almacén y migración)
 
 **Archivos:**
 - Modificar: `js/lib/words.js`, `js/lib/storage.js`, `js/data/initial-words.js`, `js/lib/lookup.js` (`findInVocabulary` y `wordFromLookup`) y `server/src/lookup-normalize.js` (solo la línea 2: `import { lemmaOf } from '../../js/lang/fr.js';`).
@@ -206,7 +206,7 @@ createWordStore(backend, { initialWords, languages, makeId, now })   // language
 
 ---
 
-### Tarea 3: importar y exportar por idioma
+### Task 3: importar y exportar por idioma
 
 **Archivos:**
 - Modificar: `js/lib/transfer.js`, `js/lib/deck.js` y `js/screens/vocabulary.js`.
@@ -250,7 +250,7 @@ loadDeck(fetchImpl, { url, activeLang, languages })
 
 ---
 
-### Tarea 4: estudio con dirección por idioma (ajustes v2, cola y estadísticas)
+### Task 4: estudio con dirección por idioma (ajustes v2, cola y estadísticas)
 
 **Archivos:**
 - Modificar: `js/lib/scheduler.js`, `js/lib/study-storage.js`, `js/lib/queue.js`, `js/lib/stats.js` y las pantallas `study.js`, `quiz.js`, `progress.js`, `learn.js` y `practice.js`.
@@ -304,7 +304,7 @@ wordStates({ words, cards, algorithm })   // usa directionsOf(word.lang)
 
 ---
 
-### Tarea 5: copia de seguridad v7 y restauración por idioma
+### Task 5: copia de seguridad v7 y restauración por idioma
 
 **Archivos:**
 - Modificar: `js/lib/backup.js` y `js/screens/backup.js`.
@@ -355,7 +355,7 @@ BACKUP_ERRORS.idClash = 'La copia tiene palabras que chocan con las de otro idio
 
 ---
 
-### Tarea 6: idioma activo, frontera del núcleo y caché
+### Task 6: idioma activo, frontera del núcleo y caché
 
 **Archivos:**
 - Crear: `js/lib/lang-prefs.js`, `tests/lang-prefs.test.js` y `tests/lang-boundary.test.js`.
@@ -389,7 +389,7 @@ createLangPrefs(backend, { codes: string[], fallback: string }): { load(): strin
 
 ---
 
-### Tarea 7: verificación de punta a punta con datos reales
+### Task 7: verificación de punta a punta con datos reales
 
 Sin código nuevo. Si algo falla, se vuelve a la tarea responsable con superpowers:systematic-debugging.
 
