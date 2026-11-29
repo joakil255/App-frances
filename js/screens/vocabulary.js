@@ -1,6 +1,6 @@
 // Pantalla Vocabulario: lista, búsqueda, ficha, formulario, borrar, importar y exportar.
 // Todo texto del usuario se escribe con textContent o value, nunca como HTML.
-import { filterWords, categoriesOf } from '../lib/words.js';
+import { filterWords, categoriesOf, wordsOfLang } from '../lib/words.js';
 import { exportJson, exportCsv, exportFileName, readImport, planImport, MAX_IMPORT_BYTES } from '../lib/transfer.js';
 import { loadDeck, A1_DECK_NAME } from '../lib/deck.js';
 import { StorageError } from '../lib/storage.js';
@@ -49,7 +49,7 @@ function speakerIcon() {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-export function initVocabulary({ store, synth, language, now = () => new Date(), onWordsChanged = () => {} }) {
+export function initVocabulary({ store, synth, language, languages, now = () => new Date(), onWordsChanged = () => {} }) {
   const search = $('#vocab-search');
   const categorySelect = $('#vocab-category');
   const genderSelect = $('#vocab-gender');
@@ -323,8 +323,9 @@ export function initVocabulary({ store, synth, language, now = () => new Date(),
     const button = event.target.closest('[data-format]');
     if (!button) return;
     const kind = button.dataset.format;
-    const words = store.getWords();
-    const text = kind === 'json' ? exportJson(words, now()) : exportCsv(words);
+    // Se exporta el idioma activo
+    const words = wordsOfLang(store.getWords(), language.code);
+    const text = kind === 'json' ? exportJson(words, now(), language) : exportCsv(words, language);
     const type = kind === 'json' ? 'application/json' : 'text/csv;charset=utf-8';
     const url = URL.createObjectURL(new Blob([text], { type }));
     const link = el('a', { attrs: { href: url, download: exportFileName(kind, now()) } });
@@ -357,14 +358,14 @@ export function initVocabulary({ store, synth, language, now = () => new Date(),
       showDataNotice(title, reason);
       return;
     }
-    const read = readImport(text, file.name);
+    const read = readImport(text, file.name, { activeLang: language.code, languages });
     if (read.fatal) {
       const { title, text } = importFailed(file.name, read.fatal);
       showDataNotice(title, text);
       return;
     }
-    pendingPlan = planImport(read.rows, store.getWords());
-    showImportSummary(file.name, read.ignoredColumns, pendingPlan, $('#vocab-import'));
+    pendingPlan = planImport(read.rows, store.getWords(), languages.get(read.lang));
+    showImportSummary(file.name, read, pendingPlan, $('#vocab-import'));
   });
 
   // Mazo A1: el mismo resumen que al importar un archivo (no cambia nada hasta confirmar)
@@ -373,13 +374,13 @@ export function initVocabulary({ store, synth, language, now = () => new Date(),
     deckButton.disabled = true; // evita abrir dos veces la ventana con un doble toque
     clearNotice();
     try {
-      const read = await loadDeck(window.fetch.bind(window));
+      const read = await loadDeck(window.fetch.bind(window), { activeLang: language.code, languages });
       if (read.fatal) {
         showNotice(read.fatal);
         return;
       }
-      pendingPlan = planImport(read.rows, store.getWords());
-      showImportSummary(A1_DECK_NAME, read.ignoredColumns, pendingPlan, deckButton);
+      pendingPlan = planImport(read.rows, store.getWords(), languages.get(read.lang));
+      showImportSummary(A1_DECK_NAME, read, pendingPlan, deckButton);
     } finally {
       deckButton.disabled = false;
     }
@@ -390,7 +391,10 @@ export function initVocabulary({ store, synth, language, now = () => new Date(),
 
   // «source» es el botón que abrió la ventana: el foco vuelve a él al cerrarla
   let importSource = null;
-  function showImportSummary(fileName, ignoredColumns, plan, source) {
+  // A qué idioma van las palabras: solo se dice si la app tiene más de un idioma
+  const importLang = languages.codes().length > 1 ? el('p', { className: 'import-lang' }) : null;
+  if (importLang) $('.import-counts', importDialog).after(importLang);
+  function showImportSummary(fileName, { ignoredColumns, lang }, plan, source) {
     importSource = source;
     const { newWords, duplicates, invalid } = plan;
     $('#import-title').textContent = `Revisión de «${fileName}»`;
@@ -399,6 +403,11 @@ export function initVocabulary({ store, synth, language, now = () => new Date(),
       el('li', { text: `${plural(duplicates.length, 'ya existe', 'ya existen')} en tu lista` }),
       el('li', { text: `${plural(invalid.length, 'fila con errores', 'filas con errores')}` }),
     );
+    if (importLang) {
+      const n = newWords.length;
+      const target = languages.get(lang).name;
+      importLang.textContent = n === 1 ? `Se añadirá 1 palabra a ${target}.` : `Se añadirán ${n} palabras a ${target}.`;
+    }
     const ignored = $('.import-ignored', importDialog);
     ignored.hidden = ignoredColumns.length === 0;
     ignored.textContent = `Columnas que no se usan: ${ignoredColumns.join(', ')}.`;

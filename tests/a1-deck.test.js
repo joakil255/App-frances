@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readImport, planImport } from '../js/lib/transfer.js';
-import { duplicateKey, lemmaOf } from '../js/lang/fr.js';
+import { duplicateKey, lemmaOf, french } from '../js/lang/fr.js';
+import { registryWith } from './helpers/fake-language.js';
 import { INITIAL_WORDS } from '../js/data/initial-words.js';
 import { exampleWordCount, textProblems } from './helpers/content-checks.js';
 
@@ -138,10 +139,11 @@ test('regla 8: cantidades exactas por categoría y números del 0 al 20 en orden
 });
 
 test('regla 10: la importación de la Etapa 2 lo acepta entero', () => {
-  const read = readImport(load().text, 'a1-deck.json');
+  const read = readImport(load().text, 'a1-deck.json', { activeLang: 'fr', languages: registryWith(french) });
   assert.equal(read.fatal, null);
+  assert.equal(read.lang, 'fr');
   for (const existing of [[], INITIAL_WORDS]) {
-    const plan = planImport(read.rows, existing);
+    const plan = planImport(read.rows, existing, french);
     assert.equal(plan.newWords.length, 100);
     assert.equal(plan.duplicates.length, 0);
     assert.deepEqual(plan.invalid, []);

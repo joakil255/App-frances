@@ -141,6 +141,7 @@ initVocabulary({
   store: wordStore,
   synth,
   language,
+  languages: languageRegistry,
   // Tras importar palabras, Progreso y Practica se vuelven a dibujar (pueden no existir aún)
   onWordsChanged: () => {
     progress?.refresh();
