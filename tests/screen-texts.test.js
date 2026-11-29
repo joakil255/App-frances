@@ -239,6 +239,7 @@ test('wordMeta: la ficha francesa sigue diciendo «masculino · Comida»', () =>
 test('vocabStartText toma nivel y número del nombre del mazo', () => {
   assert.equal(vocabStartText({ deck: { name: '100 palabras A1' } }), 'Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.');
   assert.equal(vocabStartText({ deck: { name: '20 palabras A1-A2' } }), 'Empieza con 20 palabras frecuentes de nivel A1-A2 o añade las tuyas.');
+  assert.equal(vocabStartText(chinese), 'Empieza con 20 palabras frecuentes de nivel HSK 1 o añade las tuyas.');
 });
 
 test('quizReading muestra caracteres y pinyin solo si el idioma tiene lectura', () => {

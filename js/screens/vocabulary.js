@@ -62,7 +62,7 @@ export function vocabTexts({ name, deck, termLabel, searchLabel }) {
 export function vocabStartText({ deck }) {
   const count = deck?.name.match(/^\d+/)?.[0];
   if (!count) return 'Añade las tuyas para empezar.';
-  const level = deck.name.match(/palabras (\S+)$/)?.[1] ?? 'A1';
+  const level = deck.name.match(/palabras (.+)$/)?.[1] ?? 'A1';
   return `Empieza con ${count} palabras frecuentes de nivel ${level} o añade las tuyas.`;
 }
 
