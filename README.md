@@ -2,7 +2,7 @@
 
 Aplicación hecha con IA para aprender francés y programar un poco.
 
-Es una app web instalable (PWA) para estudiar francés de nivel A1. Funciona en Chrome de Android y en el computador, también sin conexión. Tiene **tres destinos** en la barra: **Aprende**, **Practica** y **Progreso**.
+Es una app web instalable (PWA) para estudiar francés de nivel A1; también tiene italiano como segundo idioma. Funciona en Chrome de Android y en el computador, también sin conexión. Tiene **tres destinos** en la barra: **Aprende**, **Practica** y **Progreso**.
 
 - **Aprende** (`#/aprende`): «Repaso de hoy» (lo que toca ahora y la línea del día con tres estaciones: palabras, frases y lección) y las lecciones de **Construir frases** en un carrusel por nivel.
 - **Practica** (`#/practica`): baldosas hacia **Palabras** (tu lista, con búsqueda y pronunciación; importar y exportar están en Progreso › Datos y copia), **Estudiar** (tarjetas con repetición espaciada), **Quiz** (practicar con la app comprobando tus respuestas), **Leer** (historias cortas con cuestionario) y **Conversar** (chatear en francés con Claude, necesita conexión).
@@ -141,6 +141,17 @@ Las palabras se guardan **solo en este navegador** (`localStorage`). Si borras l
 ### Abrir el CSV en Excel en español
 
 Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos → Desde texto/CSV**, elige el archivo, pon **Origen del archivo: 65001 (UTF-8)** y **Delimitador: Coma**, y pulsa **Cargar**. Para volver a importarlo, guárdalo como **CSV UTF-8 (delimitado por comas)**. LibreOffice y Google Sheets lo abren directamente.
+
+## Idiomas: francés e italiano
+
+- **Cambiar de idioma:** Progreso › Datos y copia › Ajustes › «Idioma que estudias». Elige el idioma y toca **Cambiar idioma**: la app se recarga y vuelve a **Aprende**. No se borra nada.
+- **Cada teléfono el suyo:** el idioma que estudias se guarda en ese teléfono y no viaja en la copia de seguridad.
+- **Etiqueta en Aprende:** si ya usas más de un idioma, junto al título de Aprende aparece una etiqueta pequeña con el idioma activo («Idioma: …»); al tocarla vas a Progreso, donde está el selector.
+- **Reglas del italiano:** los sustantivos llevan artículo (*il, lo, la, l', i, gli, le, un, uno, una, un'*) y el género es masculino o femenino (o sin género). La voz es `it-IT` si el aparato la tiene.
+- **Mazo de italiano:** con el italiano activo, Palabras ofrece **Añadir 20 palabras A1** (en francés ofrece las 100 de A1). Antes de confirmar se muestra el resumen, igual que al importar.
+- **Solo en francés, por ahora:** **Construir frases**, **Leer** y **Conversar**. Con el italiano activo siguen visibles, pero al abrirlas dicen «Por ahora, solo en francés.» y un enlace para volver.
+- **Progreso:** muestra una sección por cada idioma que usas. Con un solo idioma se ve como siempre.
+- **CSV en italiano:** columnas `italiano, espanol, ejemplo_italiano, ejemplo_espanol, genero`; solo `italiano` y `espanol` son obligatorias. `genero`: `m`, `f`, `masculino`, `femenino` o vacío.
 
 ## Estudiar
 
