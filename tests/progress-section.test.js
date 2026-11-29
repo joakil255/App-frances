@@ -51,3 +51,20 @@ test('con dos idiomas hay un h3 por idioma, en el orden del registro, y la líne
   assert.deepEqual(boxes.map((b) => b.all('h3')[0].textContent), ['Francés', 'Italiano']);
   assert.ok(boxes.every((b) => b.children.at(-1).textContent.startsWith('Todavía no hiciste ningún quiz')));
 });
+
+test('dominadas: details abierto solo si el idioma estaba abierto', () => {
+  const words = [word('i1', 'it', 'il gatto')];
+  const cards = { 'i1:it-es': masteredCard('i1', 'it-es'), 'i1:es-it': masteredCard('i1', 'es-it') };
+  const sections = progressSections({ inUse: ['it'], words, cards, history: [], algorithm: 'sm2', today: TODAY, languages: languageRegistry });
+  const make = (open) => languageSection(fakeDoc, sections[0], 1, false, open).all('details')[0];
+  assert.equal(make(new Set(['it'])).open, true);
+  assert.equal(make(new Set(['fr'])).open, false);
+  assert.equal(make().open, false);
+  assert.equal(make().attrs['data-lang'], 'it');
+});
+
+test('con varios idiomas vacíos no se repite el id del enlace', () => {
+  const ids = build(['fr', 'it']).flatMap((box) => box.all('a')).map((a) => a.id);
+  assert.equal(ids.length, 2);
+  assert.deepEqual(ids.filter((id) => id === 'progress-words-go'), []);
+});

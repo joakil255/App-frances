@@ -31,12 +31,13 @@ function element(doc, tag, className, text) {
 }
 
 // Estados, dominadas y (con varios idiomas) acierto del quiz de un idioma
-export function languageSection(doc, { title, states, rates }, total, showQuiz) {
+// openLangs: códigos cuya lista de dominadas estaba abierta, para no cerrarla al repintar
+export function languageSection(doc, { code, title, states, rates }, total, showQuiz, openLangs = new Set()) {
   const box = element(doc, 'div');
   if (title) box.append(element(doc, 'h3', 'progress-language', title));
   if (total === 0) {
     const link = element(doc, 'a', 'button button-secondary', 'Ir a Palabras');
-    link.id = 'progress-words-go';
+    if (!title) link.id = 'progress-words-go'; // con subtítulo habría ids repetidos
     link.href = '#/vocabulario';
     const row = element(doc, 'p', 'progress-words-go-row');
     row.append(link);
@@ -65,6 +66,8 @@ export function languageSection(doc, { title, states, rates }, total, showQuiz) 
     const count = states.mastered;
     if (count > 0) {
       const details = element(doc, 'details', 'progress-details');
+      details.setAttribute('data-lang', code);
+      details.open = openLangs.has(code);
       details.append(element(doc, 'summary', '', count === 1 ? 'Ver la palabra dominada' : `Ver las ${count} palabras dominadas`));
       const items = element(doc, 'ul', 'progress-mastered-list');
       items.append(...states.masteredWords.map((word) => masteredItem(doc, word)));

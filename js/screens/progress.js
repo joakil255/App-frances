@@ -125,9 +125,10 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     const codes = getInUse() ?? [language.code]; // null hasta que cargan los almacenes
     const sections = progressSections({ inUse: codes, words, cards, history, algorithm, today, languages: languageRegistry });
     const multiple = sections.length > 1;
+    const openLangs = new Set([...$('#progress-languages').querySelectorAll('details[open]')].map((d) => d.getAttribute('data-lang')));
     $('#progress-languages').replaceChildren(...sections.map((section) => {
       const total = wordsOfLang(words, section.code).length;
-      return languageSection(document, section, total, multiple);
+      return languageSection(document, section, total, multiple, openLangs);
     }));
     return multiple;
   }
