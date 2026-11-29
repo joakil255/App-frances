@@ -1,7 +1,6 @@
 // Arranque de la app: navegación entre pantallas sin recargar la página
 // y registro del service worker (funcionamiento sin conexión)
 import { SCREENS, resolveRoute, routeParam, tabFor, redirectFor } from './lib/router.js';
-import { watchForUpdates, applyUpdate } from './update.js';
 import { createWordStore } from './lib/storage.js';
 import { INITIAL_WORDS } from './data/initial-words.js';
 import { LANGUAGES, getLanguage, languageRegistry } from './lang/index.js';
@@ -326,21 +325,3 @@ studyStore.watchExternalChanges(window, () => {
   learn?.refresh();
   practice?.refresh();
 });
-
-// Muestra el aviso «Actualizar» cuando hay una versión nueva esperando
-function showUpdateBanner(worker) {
-  const banner = document.querySelector('.update-banner');
-  const button = banner.querySelector('.update-button');
-  button.onclick = () => {
-    button.disabled = true;
-    applyUpdate(worker, navigator.serviceWorker, () => location.reload());
-  };
-  banner.hidden = false;
-}
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .register('./sw.js')
-    .then((registration) => watchForUpdates(registration, navigator.serviceWorker, showUpdateBanner))
-    .catch((error) => console.warn('No se pudo registrar el service worker:', error));
-}
