@@ -303,12 +303,10 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
   // --- Arranque ---
   async function start() {
     try {
-      const { corruptBackupKey, migrationError } = await studyStore.load();
+      const { corruptBackupKey } = await studyStore.load();
       if (corruptBackupKey) {
         showNotice(MESSAGES.corruptStudy.title, MESSAGES.corruptStudy.text);
       }
-      // No se pudo guardar la migración de los ajustes: el progreso sigue en memoria; se avisa del almacenamiento
-      if (migrationError) storageProblem(migrationError);
     } catch (error) {
       storageProblem(error);
     }

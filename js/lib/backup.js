@@ -6,7 +6,7 @@ import { validateWord, fromLegacyWord, toLegacyWord } from './words.js';
 // TEMPORAL: se quita en la Tarea 5
 import { french } from '../lang/fr.js';
 import { STORAGE_KEY, toStorageError } from './storage.js';
-import { STUDY_KEY, validateSettings, migrateSettings } from './study-storage.js';
+import { STUDY_KEY, validateSettings, migrateSettings, toStoredSettings } from './study-storage.js';
 import { cardIdOf } from './scheduler.js';
 import { TEXTS_KEY, validateText } from './texts.js';
 import { BUILD_KEY, validateBuildDoc, migrateBuildDoc } from './build-storage.js';
@@ -16,7 +16,7 @@ export const BACKUP_VERSION = 6;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const WORDS_FORMAT = 'app-frances-vocabulario';
 const SCHEMA_VERSION = 3; // palabras guardadas con term, meaning y fields
-const STUDY_SCHEMA_VERSION = 2; // ajustes con dirección genérica (to-es / from-es)
+const STUDY_SCHEMA_VERSION = 1; // la dirección se guarda como 'fr-es' / 'es-fr' (ver study-storage.js)
 const TEXTS_SCHEMA_VERSION = 1;
 const BUILD_SCHEMA_VERSION = 2; // con lastPractice
 
@@ -50,7 +50,8 @@ function currentWord(word) {
 
 export function buildBackup({ words, study, texts = [], build = { progress: {}, cards: {} }, now }) {
   const { cards, history, settings } = study;
-  const data = { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: now.toISOString(), words: words.map(legacyWord), study: { cards, history, settings }, texts, build: { progress: build.progress, cards: build.cards } };
+  // Los ajustes van como se guardan ('fr-es' / 'es-fr'): así la versión anterior de la app también lee la copia
+  const data = { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: now.toISOString(), words: words.map(legacyWord), study: { cards, history, settings: toStoredSettings(settings) }, texts, build: { progress: build.progress, cards: build.cards } };
   // El carácter de reemplazo se escribe como escape JSON: es el mismo texto al leerlo, y así
   // readBackup no lo confunde con un archivo mal codificado
   return `${JSON.stringify(data, null, 2).replace(/\uFFFD/g, '\\ufffd')}\n`;
@@ -88,7 +89,7 @@ function validCard(card, key) {
   return isObject(leitner) && Number.isInteger(leitner.box) && leitner.box >= 0 && leitner.box <= 5 && isDateOrNull(leitner.due);
 }
 
-// Ajustes de la copia en el formato actual: las copias v1 a v6 guardan 'fr-es' o 'es-fr'
+// Ajustes de la copia como se usan en memoria: las copias guardan 'fr-es' o 'es-fr'
 const currentSettings = (settings) => validateSettings(migrateSettings(settings));
 
 function validStudy(study) {
@@ -149,7 +150,7 @@ export function restoreBackup(backend, backup) {
   const { words, study, texts, build } = backup;
   const writes = [
     [STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, words })],
-    [STUDY_KEY, JSON.stringify({ schemaVersion: STUDY_SCHEMA_VERSION, ...study })],
+    [STUDY_KEY, JSON.stringify({ schemaVersion: STUDY_SCHEMA_VERSION, ...study, settings: toStoredSettings(study.settings) })],
   ];
   if (texts) writes.push([TEXTS_KEY, JSON.stringify({ schemaVersion: TEXTS_SCHEMA_VERSION, texts })]);
   if (build) writes.push([BUILD_KEY, JSON.stringify({ schemaVersion: BUILD_SCHEMA_VERSION, progress: build.progress, cards: build.cards })]);

@@ -705,9 +705,13 @@ test('una v5 con progreso solo de fr-a1-01 se restaura sin cambios', async () =>
 
 // --- Etapa 18: ajustes del estudio v2 al leer copias antiguas ---
 
-test('buildBackup guarda los ajustes actuales, con la dirección genérica', async () => {
-  const data = JSON.parse(backupOf(await sampleStores()));
-  assert.deepEqual(data.study.settings, { algorithm: 'leitner', direction: 'to-es', newPerDay: 5, requireAccents: true });
+test('buildBackup guarda los ajustes con la dirección de antes, para que la versión anterior la lea', async () => {
+  const original = await sampleStores();
+  assert.equal(original.studyStore.getState().settings.direction, 'to-es');
+  const data = JSON.parse(backupOf(original));
+  assert.deepEqual(data.study.settings, { algorithm: 'leitner', direction: 'fr-es', newPerDay: 5, requireAccents: true });
+  // Al leerla vuelve a la genérica
+  assert.equal(readBackup(JSON.stringify(data)).backup.study.settings.direction, 'to-es');
 });
 
 test('restaurar una v6 con direction es-fr guarda from-es y no está dañada', async () => {
@@ -718,16 +722,16 @@ test('restaurar una v6 con direction es-fr guarda from-es y no está dañada', a
   assert.equal(read.backup.study.settings.direction, 'from-es');
   const backend = new MemoryStorage();
   restoreBackup(backend, read.backup);
+  // Se guarda como lo entiende la versión anterior: schemaVersion 1 y 'es-fr'
   const stored = JSON.parse(backend.getItem(STUDY_KEY));
-  assert.equal(stored.schemaVersion, 2);
-  assert.deepEqual(stored.settings, { algorithm: 'leitner', direction: 'from-es', newPerDay: 5, requireAccents: true });
+  assert.equal(stored.schemaVersion, 1);
+  assert.deepEqual(stored.settings, { algorithm: 'leitner', direction: 'es-fr', newPerDay: 5, requireAccents: true });
   assert.deepEqual(stored.cards, data.study.cards);
   assert.deepEqual(stored.history, data.study.history);
   const loaded = await createStudyStore(backend, { now: () => NOW }).load();
   assert.equal(loaded.corruptBackupKey, null);
-  assert.equal(loaded.migrationError, null);
   assert.equal(loaded.settings.direction, 'from-es');
-  // Ya se guardó como v2: no hace falta otra migración ni su copia
+  // Ni copias aparte del estudio ni datos dañados
   assert.deepEqual([...backend.data.keys()].filter((k) => k.startsWith(`${STUDY_KEY}-`)), []);
 });
 

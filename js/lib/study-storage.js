@@ -4,15 +4,25 @@ import { toStorageError } from './storage.js';
 import { DIRECTION_SETTINGS, langOfDirection } from './scheduler.js';
 
 export const STUDY_KEY = 'app-frances-study';
-const SCHEMA_VERSION = 2; // dirección genérica (to-es / from-es)
+const SCHEMA_VERSION = 1;
 export const DEFAULT_SETTINGS = Object.freeze({ algorithm: 'sm2', direction: 'to-es', newPerDay: 10, requireAccents: false });
 const ALGORITHMS = ['sm2', 'leitner'];
-// Ajustes v1: guardaban la dirección de la tarjeta de francés
-const V1_DIRECTIONS = { 'fr-es': 'to-es', 'es-fr': 'from-es' };
+// En memoria la dirección es genérica (to-es / from-es), pero se guarda como 'fr-es' / 'es-fr':
+// así una pestaña abierta con la versión anterior de la app sigue leyendo el estudio y no lo da por dañado
+const GENERIC_OF_STORED = { 'fr-es': 'to-es', 'es-fr': 'from-es' };
+const STORED_OF_GENERIC = { 'to-es': 'fr-es', 'from-es': 'es-fr' };
 
-// Ajustes v1 → v2: solo cambia la dirección; el resto queda igual (lo valida validateSettings)
-export function migrateSettings(old) {
-  return Object.hasOwn(V1_DIRECTIONS, old.direction) ? { ...old, direction: V1_DIRECTIONS[old.direction] } : { ...old };
+const withDirection = (settings, map) => (Object.hasOwn(map, settings.direction)
+  ? { ...settings, direction: map[settings.direction] } : { ...settings });
+
+// Ajustes guardados → memoria: solo cambia la dirección; el resto queda igual (lo valida validateSettings)
+export function migrateSettings(stored) {
+  return withDirection(stored, GENERIC_OF_STORED);
+}
+
+// Ajustes en memoria → como se guardan
+export function toStoredSettings(settings) {
+  return withDirection(settings, STORED_OF_GENERIC);
 }
 
 // Idioma de una entrada del historial: las antiguas no lo guardan (las del quiz eran de francés)
@@ -55,7 +65,7 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
 
   // Guarda todo el estado en una sola escritura; si falla, la memoria no cambia
   function persist(next) {
-    write(STUDY_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...next }));
+    write(STUDY_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...next, settings: toStoredSettings(next.settings) }));
     state = next;
   }
 
@@ -63,8 +73,7 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
   const empty = () => ({ cards: {}, history: [], settings: { ...DEFAULT_SETTINGS } });
 
   const store = {
-    // Devuelve { cards, history, settings, corruptBackupKey, migrationError }. migrationError
-    // (StorageError o null) avisa si no se pudo guardar la migración de la v1.
+    // Devuelve { cards, history, settings, corruptBackupKey }
     async load() {
       let raw;
       try {
@@ -75,7 +84,7 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
 
       if (raw === null) {
         persist(empty());
-        return { ...copy(), corruptBackupKey: null, migrationError: null };
+        return { ...copy(), corruptBackupKey: null };
       }
 
       let doc;
@@ -84,35 +93,20 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
       } catch {
         doc = null;
       }
-      // La v1 (o sin versión) se migra ANTES de validar: si no, sus ajustes parecerían dañados
-      const isV1 = Boolean(doc) && typeof doc === 'object' && (doc.schemaVersion ?? 1) === 1;
-      if (isV1 && doc.settings && typeof doc.settings === 'object') doc = { ...doc, settings: migrateSettings(doc.settings) };
-
-      if (!isValidDoc(doc)) {
-        // Datos dañados: se copian intactos aparte y se empieza de cero
-        const corruptBackupKey = `${STUDY_KEY}-corrupt-${now().toISOString()}`;
-        write(corruptBackupKey, raw);
-        persist(empty());
-        return { ...copy(), corruptBackupKey, migrationError: null };
+      // La dirección guardada se pasa a la genérica ANTES de validar: si no, parecería dañada
+      if (doc && typeof doc === 'object' && doc.settings && typeof doc.settings === 'object') {
+        doc = { ...doc, settings: migrateSettings(doc.settings) };
+      }
+      if (isValidDoc(doc)) {
+        state = { cards: doc.cards, history: doc.history, settings: validateSettings(doc.settings).settings };
+        return { ...copy(), corruptBackupKey: null };
       }
 
-      const next = { cards: doc.cards, history: doc.history, settings: validateSettings(doc.settings).settings };
-      if (!isV1) {
-        state = next;
-        return { ...copy(), corruptBackupKey: null, migrationError: null };
-      }
-
-      // Migración: primero la copia intacta de la v1, después la v2. Si algo falla, lo guardado
-      // sigue como estaba y la app sigue con lo migrado solo en memoria (la próxima carga reintenta).
-      let migrationError = null;
-      try {
-        write(`${STUDY_KEY}-v1-${now().toISOString()}`, raw);
-        write(STUDY_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...next }));
-      } catch (error) {
-        migrationError = error;
-      }
-      state = next;
-      return { ...copy(), corruptBackupKey: null, migrationError };
+      // Datos dañados: se copian intactos aparte y se empieza de cero
+      const corruptBackupKey = `${STUDY_KEY}-corrupt-${now().toISOString()}`;
+      write(corruptBackupKey, raw);
+      persist(empty());
+      return { ...copy(), corruptBackupKey };
     },
 
     getState() {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createStudyStore, validateSettings, migrateSettings, langOfEntry, STUDY_KEY, DEFAULT_SETTINGS,
+  createStudyStore, validateSettings, migrateSettings, toStoredSettings, langOfEntry, STUDY_KEY, DEFAULT_SETTINGS,
 } from '../js/lib/study-storage.js';
 import { StorageError, STORAGE_KEY } from '../js/lib/storage.js';
 import { newCard, review } from '../js/lib/scheduler.js';
@@ -34,6 +34,16 @@ const makeStore = (backend = new MemoryStorage()) => createStudyStore(backend, {
 const saved = (backend) => JSON.parse(backend.getItem(STUDY_KEY));
 const quotaError = () => Object.assign(new Error('lleno'), { name: 'QuotaExceededError' });
 const NEW_PER_DAY_ERROR = 'Escribe un número entero entre 0 y 100.';
+// Así se guardan los ajustes por defecto: con la dirección de antes, que entiende la versión anterior
+const STORED_DEFAULTS = { ...DEFAULT_SETTINGS, direction: 'fr-es' };
+
+// Validación de los ajustes de la versión anterior de la app (antes de la Etapa 18): lo que
+// escribe la nueva tiene que pasarla, o una pestaña vieja abierta lo daría por dañado
+function oldCodeAccepts(settings) {
+  return ['sm2', 'leitner'].includes(settings.algorithm) && ['fr-es', 'es-fr'].includes(settings.direction)
+    && Number.isInteger(settings.newPerDay) && settings.newPerDay >= 0 && settings.newPerDay <= 100
+    && typeof (settings.requireAccents ?? false) === 'boolean';
+}
 
 function reviewed(wordId, answer) {
   const card = review(newCard(wordId, 'fr-es'), answer, TODAY, NOW.toISOString());
@@ -53,9 +63,9 @@ test('la primera carga da un estado vacío con los ajustes por defecto y lo guar
   const backend = new MemoryStorage();
   const store = makeStore(backend);
   const loaded = await store.load();
-  assert.deepEqual(loaded, { cards: {}, history: [], settings: DEFAULT_SETTINGS, corruptBackupKey: null, migrationError: null });
+  assert.deepEqual(loaded, { cards: {}, history: [], settings: DEFAULT_SETTINGS, corruptBackupKey: null });
   assert.deepEqual(store.getState(), { cards: {}, history: [], settings: DEFAULT_SETTINGS });
-  assert.deepEqual(saved(backend), { schemaVersion: 2, cards: {}, history: [], settings: DEFAULT_SETTINGS });
+  assert.deepEqual(saved(backend), { schemaVersion: 1, cards: {}, history: [], settings: STORED_DEFAULTS });
 });
 
 test('recordReview guarda la tarjeta y la entrada del historial en una sola escritura', async () => {
@@ -103,7 +113,7 @@ test('saveSettings guarda ajustes válidos', async () => {
   assert.deepEqual(result, { ok: true });
   const expected = { algorithm: 'leitner', direction: 'from-es', newPerDay: 20, requireAccents: false };
   assert.deepEqual(store.getState().settings, expected);
-  assert.deepEqual(saved(backend).settings, expected);
+  assert.deepEqual(saved(backend).settings, { ...expected, direction: 'es-fr' });
 });
 
 test('saveSettings rechaza ajustes inválidos sin guardar ni cambiar nada', async () => {
@@ -131,7 +141,7 @@ test('si los datos están dañados, los copia aparte y empieza vacío', async ()
     assert.equal(backend.getItem(key), raw);
     assert.deepEqual(loaded.cards, {});
     assert.deepEqual(loaded.history, []);
-    assert.deepEqual(saved(backend), { schemaVersion: 2, cards: {}, history: [], settings: DEFAULT_SETTINGS });
+    assert.deepEqual(saved(backend), { schemaVersion: 1, cards: {}, history: [], settings: STORED_DEFAULTS });
   }
 });
 
@@ -291,7 +301,7 @@ test('saveSettings mezcla: «Exigir acentos» y los ajustes de Estudiar no se bo
   assert.deepEqual(await store.saveSettings({ algorithm: 'leitner', direction: 'from-es', newPerDay: '3' }), { ok: true });
   const expected = { algorithm: 'leitner', direction: 'from-es', newPerDay: 3, requireAccents: true };
   assert.deepEqual(store.getState().settings, expected);
-  assert.deepEqual(saved(backend).settings, expected);
+  assert.deepEqual(saved(backend).settings, { ...expected, direction: 'es-fr' });
 });
 
 test('requireAccents tiene que ser verdadero o falso', async () => {
@@ -304,7 +314,7 @@ test('requireAccents tiene que ser verdadero o falso', async () => {
   assert.deepEqual(store.getState().settings, DEFAULT_SETTINGS);
 });
 
-// --- Etapa 18: ajustes v2 con dirección genérica ---
+// --- Etapa 18: dirección genérica en memoria, la de antes en lo guardado ---
 
 test('migrateSettings pasa la dirección de la tarjeta a la genérica y deja el resto igual', () => {
   const base = { algorithm: 'leitner', newPerDay: 4, requireAccents: true };
@@ -317,7 +327,16 @@ test('migrateSettings pasa la dirección de la tarjeta a la genérica y deja el 
     { algorithm: 'sm2', direction: 'from-es', newPerDay: 7 });
 });
 
-// Un documento v1 real: ajustes con 'es-fr', tarjetas de las dos direcciones e historial de estudio y quiz
+test('toStoredSettings vuelve a la dirección de antes y deja el resto igual', () => {
+  const base = { algorithm: 'leitner', newPerDay: 4, requireAccents: true };
+  assert.deepEqual(toStoredSettings({ ...base, direction: 'to-es' }), { ...base, direction: 'fr-es' });
+  assert.deepEqual(toStoredSettings({ ...base, direction: 'from-es' }), { ...base, direction: 'es-fr' });
+  for (const direction of ['to-es', 'from-es']) {
+    assert.deepEqual(migrateSettings(toStoredSettings({ ...base, direction })), { ...base, direction });
+  }
+});
+
+// Un documento guardado real: ajustes con 'es-fr', tarjetas de las dos direcciones e historial de estudio y quiz
 function v1Doc() {
   const good = reviewed('w1', 'good');
   const back = review(newCard('w2', 'es-fr'), 'hard', TODAY, NOW.toISOString());
@@ -329,27 +348,22 @@ function v1Doc() {
   };
 }
 
-test('Foco 1: un estudio v1 se migra a v2 sin perder tarjetas ni historial', async () => {
+test('Foco 1: un estudio guardado con es-fr se carga como from-es, sin perder nada y sin escribir', async () => {
   const old = v1Doc();
   const raw = JSON.stringify(old);
   const backend = new MemoryStorage({ [STUDY_KEY]: raw });
   const loaded = await makeStore(backend).load();
   assert.equal(loaded.corruptBackupKey, null);
-  assert.equal(loaded.migrationError, null);
   assert.deepEqual(loaded.settings, { algorithm: 'leitner', direction: 'from-es', newPerDay: 7, requireAccents: true });
   assert.deepEqual(loaded.cards, old.cards);
   assert.deepEqual(loaded.history, old.history);
-  // Copia intacta de la v1 y después la v2
-  assert.equal(backend.getItem(`app-frances-study-v1-${NOW.toISOString()}`), raw);
-  assert.deepEqual(saved(backend), { schemaVersion: 2, cards: old.cards, history: old.history, settings: loaded.settings });
-  // Al volver a abrir ya es v2: no se copia otra vez
-  const writes = backend.writes;
-  const again = await makeStore(backend).load();
-  assert.deepEqual(again.settings, loaded.settings);
-  assert.equal(backend.writes, writes);
+  // Cargar no escribe nada: lo guardado queda idéntico y sin copias aparte
+  assert.equal(backend.writes, 0);
+  assert.equal(backend.getItem(STUDY_KEY), raw);
+  assert.deepEqual([...backend.data.keys()], [STUDY_KEY]);
 });
 
-test('Foco 1: un estudio sin schemaVersion se trata como v1', async () => {
+test('Foco 1: un estudio sin schemaVersion también se carga', async () => {
   const { schemaVersion, ...old } = v1Doc();
   assert.equal(schemaVersion, 1);
   const backend = new MemoryStorage({ [STUDY_KEY]: JSON.stringify(old) });
@@ -359,29 +373,37 @@ test('Foco 1: un estudio sin schemaVersion se trata como v1', async () => {
   assert.deepEqual(loaded.cards, old.cards);
 });
 
-test('Foco 1: si no se puede guardar la migración, avisa y sigue con lo migrado en memoria', async () => {
-  const old = v1Doc();
-  const raw = JSON.stringify(old);
-  const backend = new MemoryStorage({ [STUDY_KEY]: raw });
-  backend.failWith = quotaError();
+test('Foco 1: tras guardar to-es, lo guardado sigue en schemaVersion 1 con fr-es', async () => {
+  const backend = new MemoryStorage({ [STUDY_KEY]: JSON.stringify(v1Doc()) });
   const store = makeStore(backend);
-  const loaded = await store.load();
-  assert.ok(loaded.migrationError instanceof StorageError);
-  assert.equal(loaded.migrationError.code, 'quota');
-  assert.equal(loaded.corruptBackupKey, null);
-  assert.equal(backend.getItem(STUDY_KEY), raw); // lo guardado sigue en v1
-  assert.deepEqual(store.getState(), {
-    cards: old.cards, history: old.history,
-    settings: { algorithm: 'leitner', direction: 'from-es', newPerDay: 7, requireAccents: true },
-  });
-  // La próxima carga lo vuelve a intentar
-  const retry = await makeStore(backend).load();
-  assert.equal(retry.migrationError, null);
-  assert.equal(saved(backend).schemaVersion, 2);
-  assert.equal(backend.getItem(`app-frances-study-v1-${NOW.toISOString()}`), raw);
+  await store.load();
+  assert.deepEqual(await store.saveSettings({ direction: 'to-es' }), { ok: true });
+  assert.equal(store.getState().settings.direction, 'to-es');
+  const stored = saved(backend);
+  assert.equal(stored.schemaVersion, 1);
+  assert.deepEqual(stored.settings, { algorithm: 'leitner', direction: 'fr-es', newPerDay: 7, requireAccents: true });
 });
 
-test('Foco 1: un estudio v1 que sigue inválido tras migrar va a datos dañados, como hoy', async () => {
+test('Foco 1: lo que escribe la app nueva lo acepta la versión anterior (pestañas abiertas)', async () => {
+  const backend = new MemoryStorage();
+  const store = makeStore(backend);
+  await store.load();
+  assert.ok(oldCodeAccepts(saved(backend).settings), 'primera carga');
+  for (const input of [{ direction: 'from-es' }, { direction: 'to-es', algorithm: 'leitner', newPerDay: '0' }, { requireAccents: true }]) {
+    await store.saveSettings(input);
+    const stored = saved(backend);
+    assert.equal(stored.schemaVersion, 1);
+    assert.ok(oldCodeAccepts(stored.settings), JSON.stringify(input));
+    // Solo cambia cómo se escribe la dirección: el resto es igual que en memoria
+    assert.deepEqual(stored.settings, toStoredSettings(store.getState().settings));
+  }
+  const { card, entry } = reviewed('w1', 'good');
+  await store.recordReview(card, entry);
+  await store.recordQuizAnswer(quizEntry());
+  assert.ok(oldCodeAccepts(saved(backend).settings), 'tras repasar y responder el quiz');
+});
+
+test('Foco 1: una dirección desconocida sigue yendo a datos dañados, como hoy', async () => {
   const raw = JSON.stringify({ ...v1Doc(), settings: { algorithm: 'sm2', direction: 'zz', newPerDay: 10 } });
   const backend = new MemoryStorage({ [STUDY_KEY]: raw });
   const loaded = await makeStore(backend).load();
@@ -389,13 +411,6 @@ test('Foco 1: un estudio v1 que sigue inválido tras migrar va a datos dañados,
   assert.equal(loaded.corruptBackupKey, key);
   assert.equal(backend.getItem(key), raw);
   assert.deepEqual(loaded.cards, {});
-  assert.equal(backend.getItem(`app-frances-study-v1-${NOW.toISOString()}`), null);
-});
-
-test('un estudio v2 con una dirección de tarjeta en los ajustes está dañado', async () => {
-  const raw = JSON.stringify({ schemaVersion: 2, cards: {}, history: [], settings: { ...DEFAULT_SETTINGS, direction: 'fr-es' } });
-  const loaded = await makeStore(new MemoryStorage({ [STUDY_KEY]: raw })).load();
-  assert.equal(loaded.corruptBackupKey, `app-frances-study-corrupt-${NOW.toISOString()}`);
 });
 
 test('langOfEntry: el idioma de una entrada del historial', () => {
