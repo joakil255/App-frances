@@ -128,7 +128,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
 
   // --- Lista ---
   function renderCategories() {
-    const categories = categoriesOf(store.getWords(), language);
+    const categories = categoriesOf(wordsOfLang(store.getWords(), language.code), language);
     const selected = categorySelect.value;
     const options = [el('option', { text: 'Todas', attrs: { value: 'all' } })];
     for (const name of categories) options.push(el('option', { text: name, attrs: { value: name } }));
@@ -162,7 +162,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
   }
 
   function render() {
-    const all = store.getWords();
+    const all = wordsOfLang(store.getWords(), language.code);
     const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderSelect.value }, language);
     list.replaceChildren(...shown.map(wordRow));
     count.textContent = `${shown.length} de ${plural(all.length, 'palabra', 'palabras')}`;

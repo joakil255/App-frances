@@ -22,7 +22,7 @@ export function toStorageError(error) {
 }
 
 // La forma base se recalcula siempre con las reglas del idioma de la palabra
-function withLemma(word, languages) {
+export function withLemma(word, languages) {
   const language = languages.get(word.lang);
   return language ? { ...word, lemma: language.lemmaOf(word.term, word.fields) } : word;
 }

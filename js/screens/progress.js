@@ -1,6 +1,7 @@
 // Pantalla Progreso: racha, respuestas por día, acierto y palabras por estado.
 // Solo lee: todo se calcula con stats.js (y today.js para el objetivo) cada vez que se muestra.
 // Todo texto va con textContent.
+import { wordsOfLang } from '../lib/words.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -189,7 +190,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
       renderDays(history, today);
       renderAccuracy(history, today);
     }
-    const words = wordStore.getWords();
+    const words = wordsOfLang(wordStore.getWords(), language.code);
     renderGoal(words, today);
     renderWords(words, cards, settings.algorithm);
   }

@@ -1,6 +1,7 @@
 // Pantalla Quiz: elegir modo, preguntas con respuesta inmediata y resumen.
 // Es práctica: guarda cada respuesta en el historial, pero no cambia las tarjetas de Estudiar.
 // Todo texto del usuario va con textContent.
+import { wordsOfLang } from '../lib/words.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -29,6 +30,8 @@ function textEl(tag, text, { className, lang } = {}) {
 }
 
 export function initQuiz({ wordStore, studyStore, synth, language, now = () => new Date(), random = Math.random }) {
+  // Solo las palabras del idioma activo
+  const myWords = () => wordsOfLang(wordStore.getWords(), language.code);
   const notice = $('#quiz-notice');
   const start = $('#quiz-start');
   const question = $('#quiz-question');
@@ -74,14 +77,14 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   // --- Inicio ---
   function renderStart() {
     session = null;
-    const noWords = wordStore.getWords().length === 0;
+    const noWords = myWords().length === 0;
     $('#quiz-empty').hidden = !noWords;
     $('#quiz-empty-actions').hidden = !noWords;
     // Sin palabras no hay modos que elegir
     for (const child of start.children) {
       if (child.id !== 'quiz-empty' && child.id !== 'quiz-empty-actions') child.hidden = noWords;
     }
-    const status = modeStatus({ words: wordStore.getWords(), hasVoice });
+    const status = modeStatus({ words: myWords(), hasVoice });
     for (const mode of MODES) {
       const button = $(`[data-mode="${mode}"]`, start);
       const reason = $(`#quiz-mode-${mode}-reason`);
@@ -120,7 +123,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
 
   // --- Preguntas ---
   function startQuiz(mode) {
-    const words = pickQuizWords({ words: wordStore.getWords(), cards: studyStore.getState().cards, mode, random });
+    const words = pickQuizWords({ words: myWords(), cards: studyStore.getState().cards, mode, random });
     if (words.length === 0) return;
     clearNotice();
     session = {
@@ -151,7 +154,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
 
     optionsBox.hidden = mode !== 'choice';
     if (mode === 'choice') {
-      session.options = buildChoiceOptions({ word, words: wordStore.getWords(), random });
+      session.options = buildChoiceOptions({ word, words: myWords(), random });
       optionButtons.forEach((button, i) => {
         $('.quiz-option-text', button).textContent = session.options[i].text;
         $('.quiz-option-mark', button).textContent = '';

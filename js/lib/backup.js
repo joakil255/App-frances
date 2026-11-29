@@ -4,7 +4,7 @@
 // El historial solo tiene que ser una lista: Progreso ya ignora las respuestas raras, y exigir
 // más podría dejar sin restaurar una copia hecha por la propia app.
 import { validateWord, fromLegacyWord } from './words.js';
-import { STORAGE_KEY, toStorageError, wordsOfDoc } from './storage.js';
+import { STORAGE_KEY, toStorageError, wordsOfDoc, withLemma } from './storage.js';
 import { STUDY_KEY, validateSettings, migrateSettings, toStoredSettings, langOfEntry } from './study-storage.js';
 import { cardIdOf, langOfDirection } from './scheduler.js';
 import { TEXTS_KEY, validateText } from './texts.js';
@@ -167,10 +167,9 @@ export function readBackup(text, languages) {
   const buildDoc = data.version === 4 ? migrateBuildDoc(data.build) : data.build;
   const build = data.version >= 4 ? { progress: buildDoc.progress, cards: buildDoc.cards } : null;
   // El lemma se recalcula siempre con su idioma: no se confía en lo que traiga el archivo
-  const withLemma = (word) => ({ ...word, lemma: languages.get(word.lang).lemmaOf(word.term, word.fields) });
   return {
     fatal: null,
-    backup: { words: words.map(withLemma), study: { cards, history, settings }, texts, build, createdAt: data.createdAt, langs },
+    backup: { words: words.map((word) => withLemma(word, languages)), study: { cards, history, settings }, texts, build, createdAt: data.createdAt, langs },
     summary: {
       words: data.words.length, cards: Object.keys(cards).length, answers: history.length, createdAt: data.createdAt,
       ...(texts ? { texts: texts.length } : {}),

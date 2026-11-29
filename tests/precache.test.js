@@ -35,8 +35,9 @@ test('todo archivo que la app necesita está en la lista de caché', () => {
   }
 });
 
-test('la caché sube a v33 (Etapa 17, pulido y accesibilidad)', () => {
-  assert.equal(loadServiceWorker().read('CACHE_VERSION'), 'v33');
+test('la caché sube a v34 (Etapa 18, núcleo de idiomas) e incluye los archivos de idiomas', () => {
+  assert.equal(loadServiceWorker().read('CACHE_VERSION'), 'v34');
+  for (const file of ['js/lang/fr.js', 'js/lang/index.js', 'js/lib/lang-prefs.js']) assert.ok(PRECACHE_URLS.includes(file), file);
   assert.ok(PRECACHE_URLS.includes('js/screens/backup.js'));
   assert.ok(!PRECACHE_URLS.includes('js/screens/home.js'));
   assert.ok(PRECACHE_URLS.includes('js/lib/practice.js'));

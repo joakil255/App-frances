@@ -1,6 +1,7 @@
 // Aprende: el repaso de hoy (acción principal y línea del día) y las lecciones en carrusel.
 // Todo se pinta con textContent. refresh() recalcula desde now(); refreshIfNewDay() solo si
 // cambió el día desde el último dibujo (al volver a la app pasada la medianoche).
+import { wordsOfLang } from '../lib/words.js';
 import { todayPlan } from '../lib/today.js';
 import { buildQueue } from '../lib/queue.js';
 import { countDueToday } from '../lib/build-review.js';
@@ -61,7 +62,7 @@ export function initLearn({ wordStore, studyStore, buildStore, getLessons, langu
   let renderedDay = null; // día del último dibujo
 
   function renderToday(lessons, today) {
-    const words = wordStore.getWords();
+    const words = wordsOfLang(wordStore.getWords(), language.code);
     const { cards, settings } = studyStore.getState();
     const build = buildStore.getState();
     const entries = lessons ?? [];

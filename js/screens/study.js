@@ -1,5 +1,6 @@
 // Pantalla Estudiar: resumen del día, una tarjeta cada vez con cuatro respuestas,
 // fin de la sesión y ventana de ajustes. Todo texto del usuario va con textContent.
+import { wordsOfLang } from '../lib/words.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { MESSAGES, storageMessage, joined } from '../lib/messages.js';
@@ -80,7 +81,7 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
 
   function renderSummary() {
     session = null;
-    const hasWords = wordStore.getWords().length > 0;
+    const hasWords = wordsOfLang(wordStore.getWords(), language.code).length > 0;
     const queue = currentQueue();
     const { settings } = studyStore.getState();
     $('#study-empty').hidden = hasWords;

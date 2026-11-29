@@ -18,6 +18,7 @@ import { initLearn } from './screens/learn.js';
 import { initPractice } from './screens/practice.js';
 import { createChatStore } from './lib/chat.js';
 import { initChat } from './screens/chat.js';
+import { createLangPrefs } from './lib/lang-prefs.js';
 import { createVoiceStore } from './lib/voice-settings.js';
 import { getRecognitionConstructor } from './lib/recognition.js';
 import { initChatVoice } from './screens/chat-voice.js';
@@ -120,8 +121,9 @@ function localStorageOrBlocked() {
 // Un solo almacenamiento para los almacenes y para restaurar la copia
 const backend = localStorageOrBlocked();
 const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS, languages: languageRegistry });
-// Idioma que se estudia: por ahora siempre francés
-const language = getLanguage('fr');
+// Idioma que se estudia en este teléfono (por ahora solo hay francés)
+const langPrefs = createLangPrefs(backend, { codes: languageRegistry.codes(), fallback: 'fr' });
+const language = getLanguage(langPrefs.load());
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 
 const studyStore = createStudyStore(backend);

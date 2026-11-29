@@ -79,6 +79,8 @@ Tus palabras, tu progreso (el estado de repaso de cada tarjeta), tu historial de
 - **Restaurar:** en **Progreso**, abre **Datos y copia**, pulsa **Restaurar copia** y elige el archivo. Una ventana te dice qué tiene la copia y qué tienes ahora. Al pulsar **Restaurar**, **todo** se reemplaza por lo de la copia (no se combina) y la app se recarga. No se puede deshacer: si quieres conservar lo de ahora, guarda antes otra copia.
 - **Si algo falla:** un archivo que no es una copia de la app, dañado o de una versión más nueva **no cambia nada** y la app te dice por qué. Si falta espacio a mitad de la restauración, tus datos quedan como estaban.
 - La copia no incluye los respaldos que la app guarda aparte cuando encuentra datos dañados.
+- **Versión 7 de la copia:** guarda las palabras de **todos** los idiomas. Al restaurar, solo se reemplazan los idiomas que trae la copia; los demás quedan como estaban. Sigue leyendo las copias de las versiones 1 a 6.
+- El idioma que estudias en el teléfono (clave `app-frances-lang`) no entra en la copia: cada teléfono elige el suyo.
 - **Exportar palabras** e **Importar palabras** (también en **Datos y copia**) siguen sirviendo para listas de palabras (por ejemplo, en CSV para Excel), pero no guardan tu progreso.
 
 ## Cómo funciona sin conexión
@@ -122,10 +124,16 @@ Al pulsarlo se abre la misma ventana que al importar un archivo («100 palabras 
 
 Las palabras se guardan **solo en este navegador** (`localStorage`). Si borras los datos del navegador o desinstalas la app, se pierden. **Guarda de vez en cuando una [copia de seguridad](#copia-de-seguridad) en Progreso**: incluye las palabras, tu progreso y tu historial. *Exportar* solo guarda las palabras.
 
+### Cómo se guardan los datos
+
+- **Palabras** (clave `app-frances`, esquema 3): cada palabra tiene `term`, `meaning`, `exampleTerm`, `exampleMeaning`, `fields` (los datos propios del idioma, como categoría o género en francés), `lang` (el idioma) y `lemma` (la forma base, para detectar repetidas). Los datos de versiones anteriores se convierten solos al abrir la app.
+- **Estudio** (clave `app-frances-study`, sigue en la versión 1): la dirección se guarda como `fr-es` o `es-fr`. Significan «del idioma al español» y «del español al idioma». Se mantiene así para que una pestaña con la versión anterior siga funcionando.
+- **Idioma activo** (clave `app-frances-lang`): solo el código del idioma que estudias en este teléfono. No entra en la copia de seguridad.
+
 ### Formatos para importar y exportar
 
-- **JSON**: copia exacta para esta app (`"format": "app-frances-vocabulario"`).
-- **CSV**: para hojas de cálculo. Columnas: `frances, espanol, ejemplo_frances, ejemplo_espanol, categoria, genero, revisar`. Solo `frances` y `espanol` son obligatorias; el orden da igual y se aceptan acentos y mayúsculas en los nombres. `genero`: `m`, `f`, `masculino`, `femenino` o vacío. `revisar`: `sí`/`no` o vacío.
+- **JSON**: copia exacta para esta app (`"format": "app-frances-vocabulario"`, versión 3). Cada palabra lleva su idioma (`lang`).
+- **CSV**: para hojas de cálculo. Las columnas dependen del idioma. En francés: `frances, espanol, ejemplo_frances, ejemplo_espanol, categoria, genero, revisar`; solo `frances` y `espanol` son obligatorias. También se aceptan las columnas genéricas `palabra, significado, ejemplo, ejemplo_significado`: sus filas van al idioma que estás estudiando. El orden da igual y se aceptan acentos y mayúsculas en los nombres. `genero`: `m`, `f`, `masculino`, `femenino` o vacío. `revisar`: `sí`/`no` o vacío.
 - El CSV exportado usa comas y UTF-8. Se aceptan también archivos con `;` (Excel en español).
 - Una celda que empieza por `=`, `+`, `-` o `@` se exporta con `'` delante para que la hoja de cálculo no la ejecute como fórmula; al importar se quita.
 - **Importar nunca cambia nada sin preguntar:** primero muestra un resumen (nuevas, ya existentes y filas con errores con su motivo). Las que ya existen solo se sobrescriben si eliges *Reemplazar duplicadas…* y lo confirmas.
