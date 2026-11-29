@@ -161,6 +161,7 @@
                 <p class="study-word study-fr" lang="fr"></p>
                 <button type="button" class="listen-button" data-listen aria-label="Oír en francés" aria-keyshortcuts="O"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               </div>
+              <p class="study-reading" lang="zh-Latn-pinyin" hidden></p>
               <p class="study-es"></p>
               <p class="study-extra" hidden></p>
               <div class="study-example" hidden>
@@ -168,6 +169,7 @@
                   <p class="study-example-fr" lang="fr"></p>
                   <button type="button" class="listen-button" data-listen-example aria-label="Oír la frase de ejemplo en francés"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
                 </div>
+                <p class="study-example-reading" lang="zh-Latn-pinyin" hidden></p>
                 <p class="study-example-es"></p>
               </div>
             </div>
@@ -648,6 +650,7 @@
   <!-- Ventanas de la pantalla Vocabulario (se rellenan con textContent) -->
   <dialog id="word-detail" class="dialog" aria-labelledby="detail-fr">
     <h2 id="detail-fr" class="detail-fr" lang="fr"></h2>
+    <p class="detail-reading" lang="zh-Latn-pinyin" hidden></p>
     <p class="detail-es"></p>
     <p class="detail-meta"></p>
     <p class="detail-extra" hidden></p>
@@ -658,6 +661,7 @@
     <div class="notice voice-notice" role="alert" hidden></div>
     <div class="detail-example" hidden>
       <p class="example-fr" lang="fr"></p>
+      <p class="example-reading" lang="zh-Latn-pinyin" hidden></p>
       <p class="example-es"></p>
     </div>
     <div class="dialog-actions">
@@ -692,6 +696,7 @@
         <input type="text" id="form-example-fr" name="exampleFr" lang="fr" autocapitalize="sentences" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="error-exampleFr">
         <p class="field-error" id="error-exampleFr" hidden></p>
       </div>
+      <div id="form-example-fields"></div>
       <div class="field">
         <label for="form-example-es">Ejemplo en español</label>
         <input type="text" id="form-example-es" name="exampleEs" autocomplete="off" aria-describedby="error-exampleEs">

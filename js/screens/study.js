@@ -9,7 +9,7 @@ import { localDate, addDays } from '../lib/dates.js';
 import { ANSWERS, newCard, review, previewDays, directionOf } from '../lib/scheduler.js';
 import { buildQueue, countDueOn } from '../lib/queue.js';
 import { playWord } from './voice.js';
-import { extraLines, fillExtraLines } from './vocabulary.js';
+import { extraLines, fillExtraLines, readingOf, fillReading } from './vocabulary.js';
 
 const ALGORITHM_NAMES = { sm2: 'SM-2 simplificado', leitner: 'Leitner' };
 const ANSWER_NAMES = { again: 'Otra vez', hard: 'Difícil', good: 'Bien', easy: 'Fácil' };
@@ -54,7 +54,7 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
   for (const [value, label] of Object.entries(directionNames)) $(`label[for="settings-direction-${value}"]`).textContent = label;
   for (const button of screen.querySelectorAll('[data-listen]')) button.setAttribute('aria-label', texts.listen);
   $('[data-listen-example]', back).setAttribute('aria-label', texts.listenExample);
-  for (const node of back.querySelectorAll('[lang]')) node.setAttribute('lang', language.htmlLang);
+  for (const node of back.querySelectorAll('[lang]:not([lang="zh-Latn-pinyin"])')) node.setAttribute('lang', language.htmlLang);
 
   // null fuera de una sesión; si no, { answered, tally, current: { item, word } }
   let session = null;
@@ -146,6 +146,9 @@ export function initStudy({ wordStore, studyStore, synth, language, now = () => 
     $('[data-listen]', front).hidden = !termFront;
 
     $('.study-fr', back).textContent = word.term;
+    const reading = readingOf(language, word);
+    fillReading($('.study-reading', back), reading.term);
+    fillReading($('.study-example-reading', back), word.exampleTerm ? reading.example : null);
     $('.study-es', back).textContent = word.meaning;
     fillExtraLines($('.study-extra', back), extraLines(language, word), language.htmlLang);
     $('.study-example', back).hidden = !word.exampleTerm;

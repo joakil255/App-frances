@@ -6,7 +6,7 @@ import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
 import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
-import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta, readingOf, fieldPlacement } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { chinese } from '../js/lang/zh.js';
 import { quizTexts, feedbackTitle, quizReading } from '../js/screens/quiz.js';
@@ -251,4 +251,41 @@ test('el quiz pasa modes y languageName a modeStatus', () => {
   assert.match(quiz, /modes: language\.quizModes/);
   assert.match(quiz, /languageName: language\.name/);
   assert.match(html, /id="quiz-reading"/);
+});
+
+// --- Chino: lectura (pinyin) en Palabras y Estudiar ---
+test('vocabTexts del chino usa termLabel y searchLabel', () => {
+  const texts = vocabTexts(chinese);
+  assert.equal(texts.term, 'Caracteres');
+  assert.equal(texts.search, 'Buscar por caracteres, pinyin o español');
+  assert.equal(texts.example, 'Ejemplo en chino (opcional)');
+  assert.equal(vocabTexts(german).term, 'Alemán (con artículo si es sustantivo)');
+  assert.equal(vocabTexts(italian).search, 'Buscar en italiano o español');
+  assert.equal(vocabTexts(french).search, 'Buscar en francés o español');
+});
+
+test('readingOf devuelve el pinyin de la palabra y del ejemplo', () => {
+  const word = { fields: { pinyin: 'nǐ hǎo', examplePinyin: 'Wǒ hěn hǎo.' } };
+  assert.deepEqual(readingOf(chinese, word), { term: 'nǐ hǎo', example: 'Wǒ hěn hǎo.' });
+  assert.deepEqual(readingOf(chinese, { fields: { pinyin: 'nǐ hǎo' } }), { term: 'nǐ hǎo', example: null });
+  assert.deepEqual(readingOf(german, { fields: { plural: 'die Häuser' } }), { term: null, example: null });
+  assert.deepEqual(readingOf(chinese, {}), { term: null, example: null });
+});
+
+test('extraLines deja fuera los campos de lectura', () => {
+  assert.deepEqual(extraLines(chinese, { fields: { pinyin: 'nǐ hǎo', examplePinyin: 'Wǒ hěn hǎo.' } }), []);
+});
+
+test('fieldPlacement: lang por omisión, example para el pinyin del ejemplo', () => {
+  const [pinyin, examplePinyin] = chinese.formFields;
+  assert.equal(fieldPlacement(examplePinyin), 'example');
+  assert.equal(fieldPlacement(pinyin), 'lang');
+  assert.equal(fieldPlacement(german.formFields.find((f) => f.key === 'plural')), 'lang');
+});
+
+test('index.html tiene los elementos de lectura, ocultos y con lang de pinyin', () => {
+  for (const cls of ['detail-reading', 'example-reading', 'study-reading', 'study-example-reading']) {
+    assert.match(html, new RegExp(`<p class="${cls}" lang="zh-Latn-pinyin" hidden></p>`));
+  }
+  assert.match(html, /id="form-example-fields"/);
 });

@@ -42,7 +42,9 @@ for (const language of [...LANGUAGES, fake]) {
     }
     const cleaned = language.cleanFields({});
     assert.deepEqual(Object.keys(cleaned), language.fieldKeys);
-    assert.deepEqual(language.validateFields('mot', cleaned), {});
+    // El chino exige caracteres y pinyin: se prueba con una palabra válida suya
+    const valid = language.code === 'zh' ? { term: '你好', fields: { ...cleaned, pinyin: 'nǐ hǎo' } } : { term: 'mot', fields: cleaned };
+    assert.deepEqual(language.validateFields(valid.term, valid.fields), {});
     assert.equal(typeof language.sortKey('mot'), 'string');
     assert.ok(Array.isArray(language.searchTexts({ term: 'mot', fields: cleaned })));
     assert.equal(language.checkAnswer('a', 'a', { requireAccents: true }).correct, true);
@@ -62,7 +64,7 @@ test('getLanguage devuelve el idioma o null', () => {
 });
 
 test('el registro lista los códigos', () => {
-  assert.deepEqual(languageRegistry.codes(), ['fr', 'it', 'de']);
+  assert.deepEqual(languageRegistry.codes(), ['fr', 'it', 'de', 'zh']);
   assert.equal(languageRegistry.get('fr'), french);
 });
 

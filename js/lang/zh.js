@@ -97,7 +97,7 @@ export const chinese = {
     return { pinyin: pinyin && pinyin.toLowerCase(), examplePinyin: cleanPinyin(raw.examplePinyin) };
   },
   // Devuelve un mensaje por campo con problema: 'term', 'pinyin', 'examplePinyin' o 'exampleTerm'
-  validateFields(term, fields, { exampleTerm }) {
+  validateFields(term, fields, { exampleTerm } = {}) {
     const errors = {};
     const { pinyin, examplePinyin } = fields;
     if (term && !HAN.test(term)) errors.term = 'Escribe la palabra en caracteres chinos.';
