@@ -120,3 +120,21 @@ test('ignora entradas del historial sin fecha válida', () => {
   const g = dailyGoal({ wordQueue: [], sentenceQueue: [], history: [{ cardId: 'q' }, null, { date: 'ayer', cardId: 'r' }], sentenceCards: {}, today: T });
   assert.equal(g.done, 0);
 });
+
+test('sin extras de francés solo queda la estación Palabras', () => {
+  const plan = todayPlan({ hasWords: true, wordsDue: 3, sentencesDue: 2, lesson: { id: 'l1', number: 1, title: 'X' }, lessonsReady: true, frenchExtras: false });
+  assert.deepEqual(plan.stations.map((s) => s.name), ['Palabras']);
+  assert.doesNotMatch(plan.followUp, /frase|lecci/i);
+});
+
+test('sin extras y sin nada pendiente no menciona frases ni lecciones', () => {
+  const plan = todayPlan({ hasWords: true, wordsDue: 0, sentencesDue: 0, lesson: null, lessonsReady: false, frenchExtras: false });
+  assert.doesNotMatch(`${plan.title} ${plan.followUp}`, /frase|lecci/i);
+  assert.equal(plan.action, null);
+});
+
+test('sin extras y sin palabras muestra el vacío con el nombre del idioma', () => {
+  const plan = todayPlan({ hasWords: false, wordsDue: 0, sentencesDue: 0, lesson: null, lessonsReady: false, frenchExtras: false, languageName: 'Italiano' });
+  assert.equal(plan.title, 'Todavía no tienes palabras en italiano.');
+  assert.deepEqual(plan.action, { text: 'Ir a Palabras', href: '#/vocabulario' });
+});

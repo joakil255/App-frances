@@ -5,15 +5,20 @@ export const RATES = { normal: 1, slow: 0.6 };
 // Android escribe «fr_FR»; el estándar, «fr-FR»
 const langOf = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
 
-// Elige la mejor voz francesa: fr-FR local, luego fr-FR, luego otra francesa (fr-CA…).
-// Devuelve { voice, exact } (exact = es de Francia) o null si no hay ninguna.
-export function pickFrenchVoice(voices) {
-  const franceLocal = voices.find((v) => langOf(v) === 'fr-fr' && v.localService);
-  const france = franceLocal || voices.find((v) => langOf(v) === 'fr-fr');
-  if (france) return { voice: france, exact: true };
-  const other = voices.find((v) => langOf(v) === 'fr' || langOf(v).startsWith('fr-'));
+// Elige la mejor voz del idioma (voiceLang, p. ej. «it-IT»): región exacta y local, luego región exacta,
+// luego otra región del mismo idioma. Nunca devuelve una voz de otro idioma.
+// Devuelve { voice, exact } (exact = es la región pedida) o null si no hay ninguna.
+export function pickVoice(voices, voiceLang) {
+  const wanted = voiceLang.toLowerCase();
+  const base = wanted.split('-')[0];
+  const exactLocal = voices.find((v) => langOf(v) === wanted && v.localService);
+  const exact = exactLocal || voices.find((v) => langOf(v) === wanted);
+  if (exact) return { voice: exact, exact: true };
+  const other = voices.find((v) => langOf(v) === base || langOf(v).startsWith(`${base}-`));
   return other ? { voice: other, exact: false } : null;
 }
+
+export const pickFrenchVoice = (voices) => pickVoice(voices, 'fr-FR');
 
 // Las voces pueden tardar en cargar: si la lista llega vacía, espera a «voiceschanged».
 // Chrome en Android a veces lanza un primer «voiceschanged» todavía con 0 voces:

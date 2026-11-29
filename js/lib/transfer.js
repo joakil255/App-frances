@@ -65,6 +65,7 @@ export function exportFileName(kind, now) {
   return `vocabulario-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.${kind}`;
 }
 
+const NEWER_VERSION = 'Este archivo es de una versión más nueva de la app. Actualízala y vuelve a intentarlo.';
 const fatal = (message) => ({ fatal: message, rows: [], ignoredColumns: [], lang: null });
 
 // Devuelve { fatal, rows: [{ row, input, problems }], ignoredColumns, lang }.
@@ -89,6 +90,8 @@ function readJson(text, languages) {
   if (!data || data.format !== JSON_FORMAT || !Array.isArray(data.words)) {
     return fatal('Este JSON no es una exportación de la app.');
   }
+  // Una versión más nueva (o un 3 escrito como texto) no se puede leer con seguridad
+  if (Number(data.version) >= 3 && data.version !== 3) return fatal(NEWER_VERSION);
   // v3 declara su idioma; v1 y v2 (fr, es, …) son de francés
   const isV3 = data.version === 3;
   const language = languages.get(isV3 ? data.lang : 'fr');

@@ -284,3 +284,20 @@ test('wordStates cuenta una palabra de otro idioma con sus tarjetas xx-es y es-x
   const frCards = wordStates({ words: [other], cards: cardsOf(card('x1', 'fr-es', { interval: 20 })), algorithm: 'sm2', language: fake });
   assert.deepEqual([frCards.new, frCards.learning, frCards.mastered], [1, 0, 0]);
 });
+
+test('accuracy con lang cuenta solo ese idioma; sin lang cuenta como francés', () => {
+  const history = [
+    { date: TODAY, answer: 'good', lang: 'it' },
+    { date: TODAY, answer: 'again', lang: 'it' },
+    { date: TODAY, kind: 'quiz', correct: true },
+    { date: TODAY, kind: 'quiz', correct: true, lang: 'it' },
+    { date: TODAY, answer: 'good' },
+  ];
+  assert.deepEqual(accuracy(history, TODAY, 30, 'it'), {
+    study: { correct: 1, total: 2, percent: 50 }, quiz: { correct: 1, total: 1, percent: 100 },
+  });
+  assert.deepEqual(accuracy(history, TODAY, 30, 'fr'), {
+    study: { correct: 1, total: 1, percent: 100 }, quiz: { correct: 1, total: 1, percent: 100 },
+  });
+  assert.equal(accuracy(history, TODAY).study.total, 3);
+});

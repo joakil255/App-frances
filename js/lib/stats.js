@@ -4,6 +4,7 @@
 import { addDays } from './dates.js';
 import { LEITNER_DAYS, cardIdOf, directionsOf } from './scheduler.js';
 import { sortWords } from './words.js';
+import { langOfEntry } from './study-storage.js';
 
 export const PROGRESS_DAYS = 14;
 export const ACCURACY_DAYS = 30;
@@ -52,13 +53,15 @@ export function dailyCounts(history, today, days = PROGRESS_DAYS) {
 
 const rate = (correct, total) => ({ correct, total, percent: total === 0 ? null : Math.floor((correct * 100) / total) });
 
-// Acierto de Estudiar («Otra vez» = fallo) y del Quiz, por separado, en los últimos «days» días
-export function accuracy(history, today, days = ACCURACY_DAYS) {
+// Acierto de Estudiar («Otra vez» = fallo) y del Quiz, por separado, en los últimos «days» días.
+// Con lang, solo las respuestas de ese idioma (las que no dicen idioma cuentan como francés).
+export function accuracy(history, today, days = ACCURACY_DAYS, lang = null) {
   const anchor = anchorDate(history, today);
   const from = addDays(anchor, -(days - 1));
   const tally = { study: [0, 0], quiz: [0, 0] };
   for (const entry of validEntries(history)) {
     if (entry.date < from || entry.date > anchor) continue;
+    if (lang && langOfEntry(entry) !== lang) continue;
     const isQuiz = entry.kind === 'quiz';
     const correct = isQuiz ? entry.correct === true : CORRECT_ANSWERS.includes(entry.answer);
     const counter = tally[isQuiz ? 'quiz' : 'study'];

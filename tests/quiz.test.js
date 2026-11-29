@@ -141,3 +141,10 @@ test('expectedAnswer según el modo', () => {
   assert.equal(expectedAnswer(w, 'dictation'), "Je bois de l'eau.");
   assert.equal(expectedAnswer(w, 'choice'), 'el agua');
 });
+
+test('el mensaje sin voz usa el adjetivo del idioma', () => {
+  const words = [{ term: 'gatto', meaning: 'gato', exampleTerm: 'Il gatto.' }];
+  assert.equal(modeStatus({ words, hasVoice: false, voiceAdjective: 'italiana' }).dictation.reason,
+    'Este dispositivo no tiene voz italiana.');
+  assert.equal(modeStatus({ words, hasVoice: false }).dictation.reason, 'Este dispositivo no tiene voz francesa.');
+});

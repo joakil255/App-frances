@@ -5,7 +5,9 @@ const words = (n) => `${fmt(n)} ${n === 1 ? 'palabra' : 'palabras'}`;
 const sentences = (n) => `${fmt(n)} ${n === 1 ? 'frase' : 'frases'}`;
 const pending = (n) => `${fmt(n)} ${n === 1 ? 'pendiente' : 'pendientes'}`;
 
-export function todayPlan({ hasWords, wordsDue, sentencesDue, lesson, lessonsReady }) {
+// frenchExtras: false (otros idiomas) quita las frases y las lecciones del plan
+export function todayPlan({ hasWords, wordsDue, sentencesDue, lesson, lessonsReady, frenchExtras = true, languageName = 'Francés' }) {
+  if (!frenchExtras) return wordsOnlyPlan({ hasWords, wordsDue, languageName });
   const lessonText = lesson ? `la lección ${lesson.number}, «${lesson.title}»` : null;
   let title;
   let action = null;
@@ -53,6 +55,33 @@ export function todayPlan({ hasWords, wordsDue, sentencesDue, lesson, lessonsRea
   else stations.push({ name: 'Lección', state: 'todo', text: 'Sin cargar' });
 
   return { title, action, followUp, showMore: action === null, stations };
+}
+
+// Plan de un idioma sin frases ni lecciones: solo las palabras
+function wordsOnlyPlan({ hasWords, wordsDue, languageName }) {
+  const stations = [wordsDue > 0
+    ? { name: 'Palabras', state: 'current', text: `Ahora: ${pending(wordsDue)}` }
+    : { name: 'Palabras', state: 'done', text: hasWords ? 'Al día' : 'Sin palabras' }];
+  if (wordsDue > 0) {
+    const noun = words(wordsDue);
+    return {
+      title: `${noun} ${wordsDue === 1 ? 'te espera' : 'te esperan'}`,
+      action: { text: `Repasar ${noun}`, href: '#/estudiar' },
+      followUp: 'Después de esto, tu repaso de hoy queda completo.',
+      showMore: false,
+      stations,
+    };
+  }
+  if (!hasWords) {
+    return {
+      title: `Todavía no tienes palabras en ${languageName.toLowerCase()}.`,
+      action: { text: 'Ir a Palabras', href: '#/vocabulario' },
+      followUp: 'Añade palabras para empezar a repasar.',
+      showMore: false,
+      stations,
+    };
+  }
+  return { title: 'Tu repaso de hoy está completo', action: null, followUp: 'Tus palabras están al día.', showMore: true, stations };
 }
 
 // Objetivo de hoy en Progreso: dejar el repaso en cero

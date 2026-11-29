@@ -5,6 +5,7 @@ import {
 } from '../js/lib/transfer.js';
 import { sortWords } from '../js/lib/words.js';
 import { french } from '../js/lang/fr.js';
+import { italian } from '../js/lang/it.js';
 import { fake, registryWith } from './helpers/fake-language.js';
 
 // La app con solo francés, como hoy
@@ -342,4 +343,20 @@ test('planImport no marca como duplicada una palabra igual de otro idioma', () =
   const plan = planImport(readImport(csv('frances,espanol', 'le chat,el gato'), 'v.csv', FR_XX).rows, existing, french);
   assert.equal(plan.duplicates.length, 0);
   assert.equal(plan.newWords.length, 1);
+});
+
+test('un JSON con versión más nueva da fatal con el texto fijo', () => {
+  const message = 'Este archivo es de una versión más nueva de la app. Actualízala y vuelve a intentarlo.';
+  for (const version of [4, '3']) {
+    const text = JSON.stringify({ format: 'app-frances-vocabulario', version, words: [legacy('être', 'ser')] });
+    assert.equal(readImport(text, 'v.json', FR).fatal, message, `v${version}`);
+  }
+});
+
+test('un CSV con frances e italiano va a fr e ignora las columnas italianas', () => {
+  const FR_IT = { activeLang: 'it', languages: registryWith(french, italian) };
+  const read = readImport(csv('frances,espanol,italiano,ejemplo_italiano', 'le chat,el gato,gatto,Il gatto.'), 'v.csv', FR_IT);
+  assert.equal(read.fatal, null);
+  assert.equal(read.lang, 'fr');
+  assert.deepEqual(read.ignoredColumns, ['italiano', 'ejemplo_italiano']);
 });

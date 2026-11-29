@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RATES, pickFrenchVoice, loadVoices, speak } from '../js/lib/speech.js';
+import { RATES, pickFrenchVoice, pickVoice, loadVoices, speak } from '../js/lib/speech.js';
 
 const voice = (name, lang, localService = true) => ({ name, lang, localService });
 
@@ -140,4 +140,23 @@ test('speak devuelve el utterance para que quien llama lo conserve', () => {
   class U { constructor(text) { this.text = text; } }
   const utterance = speak(synth, null, 'Salut', 1, { Utterance: U });
   assert.equal(utterance, spoken[0]);
+});
+
+test('pickVoice elige it-IT con exact true', () => {
+  const it = voice('It', 'it-IT');
+  assert.deepEqual(pickVoice([voice('Fr', 'fr-FR'), it], 'it-IT'), { voice: it, exact: true });
+});
+
+test('pickVoice entiende el formato de Android it_IT', () => {
+  const it = voice('It', 'it_IT');
+  assert.deepEqual(pickVoice([it], 'it-IT'), { voice: it, exact: true });
+});
+
+test('pickVoice con it-CH da exact false', () => {
+  const ch = voice('Ch', 'it-CH');
+  assert.deepEqual(pickVoice([ch], 'it-IT'), { voice: ch, exact: false });
+});
+
+test('pickVoice nunca elige una voz de otro idioma', () => {
+  assert.equal(pickVoice([voice('Fr', 'fr-FR'), voice('En', 'en-US')], 'it-IT'), null);
 });

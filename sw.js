@@ -33,6 +33,7 @@ const PRECACHE_URLS = [
   'js/lib/storage.js',
   'js/lib/texts.js',
   'js/lib/speech.js',
+  'js/lib/in-use.js',
   'js/lib/dates.js',
   'js/lib/scheduler.js',
   'js/lib/queue.js',
