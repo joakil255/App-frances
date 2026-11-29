@@ -152,16 +152,15 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 - **Solo en francés, por ahora:** con el italiano o el alemán activo, en Aprende no aparecen las lecciones de Construir frases (se ve «Las lecciones y las frases, por ahora, solo en francés.»), y en Practica **Leer** y **Conversar** se ven desactivadas con el aviso «Por ahora, solo en francés.». Si abres una de esas direcciones a mano, la pantalla muestra ese aviso y un enlace para volver.
 - **Progreso:** muestra una sección por cada idioma que usas. Con un solo idioma se ve como siempre.
 - **CSV en italiano:** columnas `italiano, espanol, ejemplo_italiano, ejemplo_espanol, genero`; solo `italiano` y `espanol` son obligatorias. `genero`: `m`, `f`, `masculino`, `femenino` o vacío.
-
 - **Reglas del alemán:** los sustantivos llevan artículo (*der, die, das*) y el género puede ser masculino, femenino, **neutro** (*das*) o sin género. Si eliges un género, el artículo debe coincidir (*der* con masculino, etc.).
 - **Mayúscula del sustantivo:** en alemán los sustantivos van con mayúscula (*der Hund*). Al guardar una palabra con género, la app la exige. La mayúscula del artículo del principio no cuenta: «Der Hund» y «der Hund» son lo mismo.
 - **Plural (opcional):** un campo aparte. Si lo escribes, debe empezar con «die» y una mayúscula (*die Häuser*). Se ve en la ficha de la palabra y en el reverso de la tarjeta de Estudiar.
 - **Escribir sin teclado alemán:** `ae`, `oe`, `ue` y `ss` se aceptan como correctos por ä, ö, ü y ß («Haeuser», «Strasse»). Al buscar también sirven.
-- **Avisos en el Quiz:** si escribes bien pero sin mayúscula, sale «Correcto, pero ojo con la mayúscula» (o «Solo te falló la mayúscula» si falló por eso). Si falta una diéresis o la ß, el aviso habla de «la diéresis o la ß».
+- **Avisos en el Quiz:** con la casilla «Exigir diéresis, ß y mayúsculas» marcada, si falla solo la mayúscula sale «Solo te falló la mayúscula»; sin marcarla, sale «Correcto, pero ojo con la mayúscula». Si falta una diéresis o la ß, el aviso habla de «la diéresis o la ß».
 - **Casilla «Exigir diéresis, ß y mayúsculas»:** si la marcas, esas faltas cuentan como error. Si no, cuentan como acierto, pero con el aviso.
 - **Mazo de alemán:** **Añadir 20 palabras A1-A2** en Palabras, con el resumen antes de confirmar. El archivo es `data/de-deck.json`.
 - **Voz del alemán:** al oír una palabra se usa la voz en alemán del teléfono, si la tiene.
-- **CSV en alemán:** columnas `aleman, espanol, ejemplo_aleman, ejemplo_espanol, genero, plural`; solo `aleman` y `espanol` son obligatorias. `genero`: `m`, `f`, `n`, `masculino`, `femenino`, `neutro` o vacío. `plural` es texto libre o vacío.
+- **CSV en alemán:** columnas `aleman, espanol, ejemplo_aleman, ejemplo_espanol, genero, plural, categoria, revisar`; solo `aleman` y `espanol` son obligatorias. `genero`: `m`, `f`, `n`, `masculino`, `femenino`, `neutro` o vacío. `plural` es opcional; si lo escribes, debe empezar con «die» y una mayúscula (die Häuser).
 
 ## Estudiar
 
