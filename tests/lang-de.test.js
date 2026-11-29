@@ -118,7 +118,7 @@ test('checkAnswer', () => {
 
 test('plural: límite y artículo en cualquier caso', () => {
   assert.equal(german.cleanFields({ gender: 'm', plural: 'DIE Hunde' }).plural, 'die Hunde');
-  const long = `die ${'A'.repeat(197)}`;
+  const long = `die ${'A'.repeat(196)}`;
   assert.equal(check('der Hund', 'm', long).errors.plural, undefined);
   assert.equal(check('der Hund', 'm', `${long}A`).errors.plural, 'Máximo 200 caracteres.');
 });
