@@ -57,7 +57,7 @@ async function sampleStores(backend = new MemoryStorage()) {
   await studyStore.recordQuizAnswer({
     kind: 'quiz', at: AT, date: TODAY, wordId: 'w4', mode: 'write', correct: false, accentOnly: true,
   });
-  await studyStore.saveSettings({ algorithm: 'leitner', direction: 'fr-es', newPerDay: 5, requireAccents: true });
+  assert.deepEqual(await studyStore.saveSettings({ algorithm: 'leitner', direction: 'to-es', newPerDay: 5, requireAccents: true }), { ok: true });
   return { wordStore, studyStore, backend };
 }
 const backupOf = ({ wordStore, studyStore }) => {
@@ -88,7 +88,7 @@ test('ciclo completo: guardar, borrar y restaurar deja todo idéntico (y la mism
   assert.equal(study.corruptBackupKey, null);
   assert.deepEqual(wordStore.getWords(), original.wordStore.getWords());
   assert.deepEqual(studyStore.getState(), original.studyStore.getState());
-  const queue = (w, s) => buildQueue({ words: w.getWords(), cards: s.getState().cards, settings: s.getState().settings, today: TODAY });
+  const queue = (w, s) => buildQueue({ words: w.getWords(), cards: s.getState().cards, settings: s.getState().settings, today: TODAY, lang: 'fr' });
   assert.deepEqual(queue(wordStore, studyStore), queue(original.wordStore, original.studyStore));
 });
 
@@ -701,4 +701,52 @@ test('una v5 con progreso solo de fr-a1-01 se restaura sin cambios', async () =>
   const backend = new MemoryStorage({});
   restoreBackup(backend, read.backup);
   assert.deepEqual(JSON.parse(backend.getItem(BUILD_KEY)), { schemaVersion: 2, ...sampleBuild() });
+});
+
+// --- Etapa 18: ajustes del estudio v2 al leer copias antiguas ---
+
+test('buildBackup guarda los ajustes actuales, con la dirección genérica', async () => {
+  const data = JSON.parse(backupOf(await sampleStores()));
+  assert.deepEqual(data.study.settings, { algorithm: 'leitner', direction: 'to-es', newPerDay: 5, requireAccents: true });
+});
+
+test('restaurar una v6 con direction es-fr guarda from-es y no está dañada', async () => {
+  const data = JSON.parse(backupOf(await sampleStores()));
+  data.study.settings.direction = 'es-fr'; // así guardaban los ajustes las copias v1 a v6
+  const read = readBackup(JSON.stringify(data));
+  assert.equal(read.fatal, null);
+  assert.equal(read.backup.study.settings.direction, 'from-es');
+  const backend = new MemoryStorage();
+  restoreBackup(backend, read.backup);
+  const stored = JSON.parse(backend.getItem(STUDY_KEY));
+  assert.equal(stored.schemaVersion, 2);
+  assert.deepEqual(stored.settings, { algorithm: 'leitner', direction: 'from-es', newPerDay: 5, requireAccents: true });
+  assert.deepEqual(stored.cards, data.study.cards);
+  assert.deepEqual(stored.history, data.study.history);
+  const loaded = await createStudyStore(backend, { now: () => NOW }).load();
+  assert.equal(loaded.corruptBackupKey, null);
+  assert.equal(loaded.migrationError, null);
+  assert.equal(loaded.settings.direction, 'from-es');
+  // Ya se guardó como v2: no hace falta otra migración ni su copia
+  assert.deepEqual([...backend.data.keys()].filter((k) => k.startsWith(`${STUDY_KEY}-`)), []);
+});
+
+test('una copia v1 con ajustes fr-es y sin requireAccents se restaura con to-es', async () => {
+  const data = await v1Backup();
+  data.study.settings = { algorithm: 'sm2', direction: 'fr-es', newPerDay: 10 };
+  const read = readBackup(JSON.stringify(data));
+  assert.equal(read.fatal, null);
+  assert.deepEqual(read.backup.study.settings, { algorithm: 'sm2', direction: 'to-es', newPerDay: 10, requireAccents: false });
+});
+
+test('una copia con una dirección desconocida en los ajustes sigue dañada', async () => {
+  assert.equal((await mutate((d) => { d.study.settings.direction = 'zz'; })).fatal, DAMAGED);
+});
+
+test('una tarjeta de la copia con dirección genérica (to-es) está dañada: las tarjetas no cambian', async () => {
+  assert.equal((await mutate((d) => {
+    const card = d.study.cards['w1:fr-es'];
+    delete d.study.cards['w1:fr-es'];
+    d.study.cards['w1:to-es'] = { ...card, id: 'w1:to-es', direction: 'to-es' };
+  })).fatal, DAMAGED);
 });

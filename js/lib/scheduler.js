@@ -64,6 +64,26 @@ export function nextLeitner(state, answer, today) {
 
 const ALGORITHMS = ['sm2', 'leitner'];
 
+// Ajuste de dirección genérico: del idioma al español o del español al idioma
+export const DIRECTION_SETTINGS = ['to-es', 'from-es'];
+
+// Dirección de la tarjeta: ('fr', 'to-es') → 'fr-es'; ('fr', 'from-es') → 'es-fr'
+export function directionOf(lang, setting) {
+  if (setting === 'to-es') return `${lang}-es`;
+  if (setting === 'from-es') return `es-${lang}`;
+  throw new Error(`Dirección desconocida: ${setting}`);
+}
+
+export function directionsOf(lang) {
+  return DIRECTION_SETTINGS.map((setting) => directionOf(lang, setting));
+}
+
+// Idioma de la dirección de una tarjeta ('fr-es' → 'fr', 'es-de' → 'de'), o null si no tiene esa forma
+export function langOfDirection(direction) {
+  const match = /^(?:([a-z]+)-es|es-([a-z]+))$/.exec(typeof direction === 'string' ? direction : '');
+  return match ? (match[1] ?? match[2]) : null;
+}
+
 export function cardIdOf(wordId, direction) {
   return `${wordId}:${direction}`;
 }

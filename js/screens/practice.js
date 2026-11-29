@@ -6,7 +6,7 @@ import { practiceCounts } from '../lib/practice.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-export function initPractice({ wordStore, studyStore, textStore, now = () => new Date() }) {
+export function initPractice({ wordStore, studyStore, textStore, language, now = () => new Date() }) {
   const words = $('#practice-words');
   const study = $('#practice-study');
   const reader = $('#practice-reader');
@@ -14,7 +14,7 @@ export function initPractice({ wordStore, studyStore, textStore, now = () => new
   function refresh() {
     const all = wordStore.getWords();
     const { cards, settings } = studyStore.getState();
-    const queue = buildQueue({ words: all, cards, settings, today: localDate(now()) });
+    const queue = buildQueue({ words: all, cards, settings, today: localDate(now()), lang: language.code });
     const counts = practiceCounts({
       wordCount: all.length,
       dueCount: queue.filter((item) => !item.isNew).length,

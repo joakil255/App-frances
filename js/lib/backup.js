@@ -6,7 +6,7 @@ import { validateWord, fromLegacyWord, toLegacyWord } from './words.js';
 // TEMPORAL: se quita en la Tarea 5
 import { french } from '../lang/fr.js';
 import { STORAGE_KEY, toStorageError } from './storage.js';
-import { STUDY_KEY, validateSettings } from './study-storage.js';
+import { STUDY_KEY, validateSettings, migrateSettings } from './study-storage.js';
 import { cardIdOf } from './scheduler.js';
 import { TEXTS_KEY, validateText } from './texts.js';
 import { BUILD_KEY, validateBuildDoc, migrateBuildDoc } from './build-storage.js';
@@ -16,10 +16,11 @@ export const BACKUP_VERSION = 6;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const WORDS_FORMAT = 'app-frances-vocabulario';
 const SCHEMA_VERSION = 3; // palabras guardadas con term, meaning y fields
-const STUDY_SCHEMA_VERSION = 1;
+const STUDY_SCHEMA_VERSION = 2; // ajustes con dirección genérica (to-es / from-es)
 const TEXTS_SCHEMA_VERSION = 1;
 const BUILD_SCHEMA_VERSION = 2; // con lastPractice
 
+// Direcciones de las tarjetas (no cambian: los id de tarjeta siguen siendo idPalabra:fr-es o idPalabra:es-fr)
 const DIRECTIONS = ['fr-es', 'es-fr'];
 
 export const BACKUP_ERRORS = Object.freeze({
@@ -87,9 +88,12 @@ function validCard(card, key) {
   return isObject(leitner) && Number.isInteger(leitner.box) && leitner.box >= 0 && leitner.box <= 5 && isDateOrNull(leitner.due);
 }
 
+// Ajustes de la copia en el formato actual: las copias v1 a v6 guardan 'fr-es' o 'es-fr'
+const currentSettings = (settings) => validateSettings(migrateSettings(settings));
+
 function validStudy(study) {
   if (!isObject(study) || !isObject(study.cards) || !Array.isArray(study.history)) return false;
-  if (!isObject(study.settings) || !validateSettings(study.settings).ok) return false;
+  if (!isObject(study.settings) || !currentSettings(study.settings).ok) return false;
   return Object.entries(study.cards).every(([key, card]) => validCard(card, key));
 }
 
@@ -122,7 +126,8 @@ export function readBackup(text) {
     || (data.version >= 3 && !validTexts(data.texts)) || (data.version >= 4 && !validateBuildDoc(data.build))) {
     return failed(BACKUP_ERRORS.damaged);
   }
-  const { cards, history, settings } = data.study;
+  const { cards, history } = data.study;
+  const { settings } = currentSettings(data.study.settings);
   const texts = data.version >= 3 ? data.texts : null; // null = la copia no traía historias
   // null = sin frases; las de una v4 se pasan a la versión 2 (no cambia ningún dato)
   const buildDoc = data.version === 4 ? migrateBuildDoc(data.build) : data.build;

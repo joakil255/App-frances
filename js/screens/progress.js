@@ -166,7 +166,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     const { history, cards, settings } = studyStore.getState();
     const build = buildStore.getState();
     const goal = dailyGoal({
-      wordQueue: buildQueue({ words, cards, settings, today }),
+      wordQueue: buildQueue({ words, cards, settings, today, lang: language.code }),
       sentenceQueue: buildReviewQueue({ cards: build.cards, lessons: getLessons() ?? [], algorithm: settings.algorithm, today }),
       history,
       sentenceCards: build.cards,

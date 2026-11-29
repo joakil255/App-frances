@@ -28,7 +28,7 @@ function textEl(tag, text, { className, lang } = {}) {
   return node;
 }
 
-export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(), random = Math.random }) {
+export function initQuiz({ wordStore, studyStore, synth, language, now = () => new Date(), random = Math.random }) {
   const notice = $('#quiz-notice');
   const start = $('#quiz-start');
   const question = $('#quiz-question');
@@ -186,7 +186,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     const stamp = now();
     const { mode } = session;
     const entry = {
-      kind: 'quiz', at: stamp.toISOString(), date: localDate(stamp), wordId: currentWord().id,
+      kind: 'quiz', lang: language.code, at: stamp.toISOString(), date: localDate(stamp), wordId: currentWord().id,
       mode, correct: result.correct, accentOnly: result.accentOnly,
     };
     saving = true;

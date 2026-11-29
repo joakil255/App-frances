@@ -5,11 +5,13 @@ import { StorageError } from '../lib/storage.js';
 import { MESSAGES, storageMessage, joined } from '../lib/messages.js';
 import { RATES } from '../lib/speech.js';
 import { localDate, addDays } from '../lib/dates.js';
-import { ANSWERS, newCard, review, previewDays } from '../lib/scheduler.js';
+import { ANSWERS, newCard, review, previewDays, directionOf } from '../lib/scheduler.js';
 import { buildQueue, countDueOn } from '../lib/queue.js';
 import { playFrench } from './voice.js';
 
-const DIRECTION_NAMES = { 'fr-es': 'Francés → español', 'es-fr': 'Español → francés' };
+// Los botones de dirección de index.html siguen con los valores fr-es y es-fr; el ajuste guardado es genérico
+const SETTING_OF_RADIO = { 'fr-es': 'to-es', 'es-fr': 'from-es' };
+const RADIO_OF_SETTING = { 'to-es': 'fr-es', 'from-es': 'es-fr' };
 const ALGORITHM_NAMES = { sm2: 'SM-2 simplificado', leitner: 'Leitner' };
 const ANSWER_NAMES = { again: 'Otra vez', hard: 'Difícil', good: 'Bien', easy: 'Fácil' };
 
@@ -18,7 +20,9 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Cuándo vuelve la tarjeta: «hoy», «1 día», «8 días»
 const whenText = (days) => (days === 0 ? 'hoy' : plural(days, 'día', 'días'));
 
-export function initStudy({ wordStore, studyStore, synth, now = () => new Date() }) {
+export function initStudy({ wordStore, studyStore, synth, language, now = () => new Date() }) {
+  const lang = language.code;
+  const directionNames = { 'to-es': `${language.name} → español`, 'from-es': `Español → ${language.name.toLowerCase()}` };
   const screen = $('#screen-study');
   const notice = $('#study-notice');
   const summary = $('#study-summary');
@@ -62,7 +66,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
   const today = () => localDate(now());
   function currentQueue() {
     const { cards, settings } = studyStore.getState();
-    return buildQueue({ words: wordStore.getWords(), cards, settings, today: today() });
+    return buildQueue({ words: wordStore.getWords(), cards, settings, today: today(), lang });
   }
   // Estado guardado de la tarjeta (o uno nuevo si nunca se estudió)
   function cardFor(item) {
@@ -87,7 +91,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     $('#study-actions').hidden = !hasWords;
     $('#study-due').textContent = String(queue.filter((item) => !item.isNew).length);
     $('#study-new').textContent = String(queue.filter((item) => item.isNew).length);
-    $('#study-mode').textContent = `${DIRECTION_NAMES[settings.direction]}, con ${ALGORITHM_NAMES[settings.algorithm]}.`;
+    $('#study-mode').textContent = `${directionNames[settings.direction]}, con ${ALGORITHM_NAMES[settings.algorithm]}.`;
     showPart('summary');
   }
   // Cambios desde otra copia de la app: solo se redibuja si se está viendo el resumen
@@ -116,7 +120,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     $('#study-progress').textContent = `Tarjeta ${session.answered + 1} de ${total}`;
     $('#study-bar-fill').style.width = `${(session.answered / total) * 100}%`;
 
-    const frenchFront = item.direction === 'fr-es';
+    const frenchFront = item.direction === directionOf(lang, 'to-es');
     $('.study-lang', front).textContent = frenchFront ? 'Francés' : 'Español';
     const frontWord = $('.study-word', front);
     frontWord.textContent = frenchFront ? word.term : word.meaning;
@@ -157,7 +161,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     const { item } = session.current;
     const { settings } = studyStore.getState();
     const entry = {
-      at, date, cardId: item.cardId, wordId: item.wordId, direction: item.direction, answer: value, algorithm: settings.algorithm,
+      at, date, lang, cardId: item.cardId, wordId: item.wordId, direction: item.direction, answer: value, algorithm: settings.algorithm,
     };
     saving = true;
     try {
@@ -178,7 +182,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
 
   function finish() {
     const { cards, settings } = studyStore.getState();
-    const tomorrow = countDueOn({ words: wordStore.getWords(), cards, settings, date: addDays(today(), 1) });
+    const tomorrow = countDueOn({ words: wordStore.getWords(), cards, settings, date: addDays(today(), 1), lang });
     const { answered, tally } = session;
     const parts = ANSWERS.filter((value) => tally[value] > 0).map((value) => `${ANSWER_NAMES[value]}: ${tally[value]}`);
     const result = answered === 0
@@ -201,7 +205,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     playFrench({ synth, text: session.current.word.exampleTerm, rate: RATES.normal, notice });
   }
   // El francés se ve en el reverso siempre y en el anverso solo si la dirección es francés → español
-  const frenchVisible = () => !back.hidden || session?.current?.item.direction === 'fr-es';
+  const frenchVisible = () => !back.hidden || session?.current?.item.direction === directionOf(lang, 'to-es');
 
   $('#study-start').addEventListener('click', startSession);
   reveal.addEventListener('click', revealAnswer);
@@ -247,7 +251,7 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
   function openSettings(opener) {
     settingsOpener = opener;
     const { settings } = studyStore.getState();
-    settingsForm.elements.direction.value = settings.direction;
+    settingsForm.elements.direction.value = RADIO_OF_SETTING[settings.direction];
     settingsForm.elements.algorithm.value = settings.algorithm;
     newPerDayInput.value = String(settings.newPerDay);
     setNewPerDayError('');
@@ -266,8 +270,9 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     event.preventDefault();
     setNewPerDayError('');
     settingsFormError.hidden = true;
+    const radio = settingsForm.elements.direction.value;
     const input = {
-      direction: settingsForm.elements.direction.value,
+      direction: SETTING_OF_RADIO[radio] ?? radio, // sin elegir ('') llega tal cual y da «Elige una dirección.»
       algorithm: settingsForm.elements.algorithm.value,
       newPerDay: newPerDayInput.value,
     };
@@ -298,10 +303,12 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
   // --- Arranque ---
   async function start() {
     try {
-      const { corruptBackupKey } = await studyStore.load();
+      const { corruptBackupKey, migrationError } = await studyStore.load();
       if (corruptBackupKey) {
         showNotice(MESSAGES.corruptStudy.title, MESSAGES.corruptStudy.text);
       }
+      // No se pudo guardar la migración de los ajustes: el progreso sigue en memoria; se avisa del almacenamiento
+      if (migrationError) storageProblem(migrationError);
     } catch (error) {
       storageProblem(error);
     }

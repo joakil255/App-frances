@@ -148,19 +148,19 @@ initVocabulary({
     practice?.refresh();
   },
 })
-  .then(() => initStudy({ wordStore, studyStore, synth }))
+  .then(() => initStudy({ wordStore, studyStore, synth, language }))
   .then((screen) => { study = screen; })
   .then(() => Promise.all([
-    initQuiz({ wordStore, studyStore, synth }),
+    initQuiz({ wordStore, studyStore, synth, language }),
     Promise.all([textsLoaded, buildLoaded]).then(() => {
       initBackup({ wordStore, studyStore, textStore, buildStore, backend });
-      practice = initPractice({ wordStore, studyStore, textStore });
+      practice = initPractice({ wordStore, studyStore, textStore, language });
       if (currentId === 'practice') practice.refresh();
     }),
     // Aprende se dibuja por primera vez cuando ya se sabe si hay lecciones: así no muestra un plan
     // provisional que cambia un momento después. Desde aquí, null significa «no se pudieron cargar».
     Promise.all([buildLoaded, lessonsLoaded]).then(([, lessons]) => {
-      learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons });
+      learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons, language });
       if (currentId === 'learn') learn.refresh();
       // Progreso también espera a las lecciones: así no pinta un objetivo provisional
       return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons, language }).then((screen) => { progress = screen; });
