@@ -4,6 +4,7 @@ import { SCREENS, resolveRoute, routeParam, tabFor, redirectFor } from './lib/ro
 import { watchForUpdates, applyUpdate } from './update.js';
 import { createWordStore } from './lib/storage.js';
 import { INITIAL_WORDS } from './data/initial-words.js';
+import { getLanguage, languageRegistry } from './lang/index.js';
 import { initVocabulary } from './screens/vocabulary.js';
 import { createStudyStore } from './lib/study-storage.js';
 import { createTextStore } from './lib/texts.js';
@@ -117,7 +118,9 @@ function localStorageOrBlocked() {
 
 // Un solo almacenamiento para los almacenes y para restaurar la copia
 const backend = localStorageOrBlocked();
-const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS });
+const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS, languages: languageRegistry });
+// Idioma que se estudia: por ahora siempre francés
+const language = getLanguage('fr');
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 
 const studyStore = createStudyStore(backend);
@@ -136,6 +139,7 @@ const lessonsLoaded = loadLessons({ fetch: window.fetch.bind(window), lang: 'fr'
 initVocabulary({
   store: wordStore,
   synth,
+  language,
   // Tras importar palabras, Progreso y Practica se vuelven a dibujar (pueden no existir aún)
   onWordsChanged: () => {
     progress?.refresh();
@@ -157,7 +161,7 @@ initVocabulary({
       learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons });
       if (currentId === 'learn') learn.refresh();
       // Progreso también espera a las lecciones: así no pinta un objetivo provisional
-      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons }).then((screen) => { progress = screen; });
+      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons, language }).then((screen) => { progress = screen; });
     }),
   ]));
 // Al volver a la app pasado el día, Aprende, Progreso, Practica y el resumen de Estudiar se recalculan (Aprende solo si cambió el día)

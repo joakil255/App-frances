@@ -78,16 +78,16 @@ function masteredItem(word) {
   const fr = document.createElement('span');
   fr.className = 'progress-mastered-fr';
   fr.lang = 'fr';
-  fr.textContent = word.fr;
+  fr.textContent = word.term;
   const es = document.createElement('span');
   es.className = 'progress-mastered-es';
-  es.textContent = word.es;
+  es.textContent = word.meaning;
   item.append(fr, es);
   return item;
 }
 
 // getLessons(): las lecciones, o null si no se pudieron cargar (igual que en Aprende)
-export async function initProgress({ wordStore, studyStore, buildStore, getLessons, now = () => new Date() }) {
+export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, now = () => new Date() }) {
   const notice = $('#progress-notice');
 
   function showNotice(title, text) {
@@ -144,7 +144,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     $('#progress-words-go-row').hidden = words.length > 0;
     $('#progress-words').hidden = words.length === 0;
     if (words.length === 0) return;
-    const states = wordStates({ words, cards, algorithm });
+    const states = wordStates({ words, cards, algorithm, language });
     const parts = { new: states.new, learning: states.learning, mastered: states.mastered };
     for (const [name, count] of Object.entries(parts)) {
       const segment = $(`.progress-states-bar .progress-state-${name}`);

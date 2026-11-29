@@ -3,11 +3,18 @@ import assert from 'node:assert/strict';
 import {
   CSV_COLUMNS, MAX_IMPORT_BYTES, exportJson, exportCsv, exportFileName, readImport, planImport,
 } from '../js/lib/transfer.js';
-import { sortWords, upgradeWord } from '../js/lib/words.js';
+import { sortWords } from '../js/lib/words.js';
+import { french } from '../js/lang/fr.js';
 
-const word = (fr, es, extra = {}) => ({
+// Palabra en memoria (esquema 3) y palabra como va dentro de un archivo (fr, es, …)
+const word = (term, meaning, { gender = null, ...extra } = {}) => ({
+  lang: 'fr', term, meaning, exampleTerm: '', exampleMeaning: '', category: '', needsReview: false, fields: { gender }, ...extra,
+});
+const legacy = (fr, es, extra = {}) => ({
   fr, es, exampleFr: '', exampleEs: '', category: '', gender: null, needsReview: false, ...extra,
 });
+// Lo que planImport devuelve de una palabra: la misma, con lemma calculado
+const withLemma = (w) => ({ ...w, lemma: french.lemmaOf(w.term, w.fields) });
 const csv = (...lines) => lines.join('\r\n') + '\r\n';
 const fatalOf = (text, name = 'v.csv') => readImport(text, name).fatal;
 
@@ -69,14 +76,14 @@ test('acepta cabeceras con acentos, mayúsculas y en otro orden, e informa las d
 test('importa un CSV de Excel en español (punto y coma, BOM, comillas)', () => {
   const text = '\uFEFFfrances;espanol;genero\r\n"le chat, noir";el gato negro;m\r\n';
   const plan = planImport(readImport(text, 'excel.csv').rows, []);
-  assert.deepEqual(plan.newWords.map((n) => n.word.fr), ['le chat, noir']);
-  assert.equal(plan.newWords[0].word.gender, 'm');
+  assert.deepEqual(plan.newWords.map((n) => n.word.term), ['le chat, noir']);
+  assert.equal(plan.newWords[0].word.fields.gender, 'm');
 });
 
 test('genero acepta m, f, masculino y femenino; otro valor es un error de la fila', () => {
   const text = csv('frances,espanol,genero', 'le chat,el gato,Masculino', 'la maison,la casa,F', 'le pain,el pan,x');
   const plan = planImport(readImport(text, 'v.csv').rows, []);
-  assert.deepEqual(plan.newWords.map((n) => n.word.gender), ['m', 'f']);
+  assert.deepEqual(plan.newWords.map((n) => n.word.fields.gender), ['m', 'f']);
   assert.deepEqual(plan.invalid, [{ row: 4, reasons: ['El género debe ser m, f o estar vacío.'] }]);
 });
 
@@ -106,14 +113,14 @@ test('separa las duplicadas de la lista y las repetidas dentro del archivo', () 
 });
 
 test('en JSON la fila es la posición de la palabra', () => {
-  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 1, words: [word('être', 'ser'), { fr: '' }] });
+  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 1, words: [legacy('être', 'ser'), { fr: '' }] });
   const plan = planImport(readImport(text, 'v.json').rows, []);
   assert.deepEqual(plan.newWords.map((n) => n.row), [1]);
   assert.equal(plan.invalid[0].row, 2);
 });
 
 test('exportCsv neutraliza celdas que una hoja de cálculo tomaría por fórmulas', () => {
-  const text = exportCsv([word('être', 'ser', { category: '=SUMA(1)', exampleFr: '+33 1 23', exampleEs: '@a' })]);
+  const text = exportCsv([word('être', 'ser', { category: '=SUMA(1)', exampleTerm: '+33 1 23', exampleMeaning: '@a' })]);
   assert.ok(text.includes("'=SUMA(1)"));
   assert.ok(text.includes("'+33 1 23"));
   assert.ok(text.includes("'@a"));
@@ -123,8 +130,8 @@ test('exportCsv neutraliza celdas que una hoja de cálculo tomaría por fórmula
 // 1.000 palabras con todos los caracteres delicados
 function manyWords() {
   return Array.from({ length: 1000 }, (_, i) => word(`le mot ${i} «ç» œ`, `palabra "${i}", con ; y ñ`, {
-    exampleFr: `L’œuf n°${i}, «très» bon.`,
-    exampleEs: `El huevo ${i}; "muy" bueno.`,
+    exampleTerm: `L’œuf n°${i}, «très» bon.`,
+    exampleMeaning: `El huevo ${i}; "muy" bueno.`,
     category: i % 7 === 0 ? '=SUMA(1)' : `Categoría ${i % 5}`,
     gender: 'm',
     needsReview: i % 3 === 0,
@@ -136,7 +143,7 @@ test('ida y vuelta en CSV de 1.000 palabras con caracteres especiales', () => {
   const plan = planImport(readImport(exportCsv(words), 'v.csv').rows, []);
   assert.equal(plan.invalid.length, 0);
   // Al importar, cada palabra recibe lang y lemma (Etapa 10)
-  assert.deepEqual(sortWords(plan.newWords.map((n) => n.word)), sortWords(words.map(upgradeWord)));
+  assert.deepEqual(sortWords(plan.newWords.map((n) => n.word), french), sortWords(words.map(withLemma), french));
 });
 
 test('ida y vuelta en JSON de 1.000 palabras con caracteres especiales', () => {
@@ -146,7 +153,7 @@ test('ida y vuelta en JSON de 1.000 palabras con caracteres especiales', () => {
   assert.equal(JSON.parse(text).exportedAt, '2026-11-23T10:00:00.000Z');
   const plan = planImport(readImport(text, 'v.json').rows, []);
   // Al importar, cada palabra recibe lang y lemma (Etapa 10)
-  assert.deepEqual(sortWords(plan.newWords.map((n) => n.word)), sortWords(words.map(upgradeWord)));
+  assert.deepEqual(sortWords(plan.newWords.map((n) => n.word), french), sortWords(words.map(withLemma), french));
 });
 
 test('la exportación no incluye datos internos (id, fechas)', () => {
@@ -182,7 +189,7 @@ test('exportJson escribe version 2 con lang y lemma', () => {
 
 test('readImport acepta las versiones 1 y 2 de JSON', () => {
   for (const version of [1, 2]) {
-    const text = JSON.stringify({ format: 'app-frances-vocabulario', version, words: [word('être', 'ser')] });
+    const text = JSON.stringify({ format: 'app-frances-vocabulario', version, words: [legacy('être', 'ser')] });
     const plan = planImport(readImport(text, 'v.json').rows, []);
     assert.equal(plan.invalid.length, 0, `v${version}`);
     assert.equal(plan.newWords[0].word.lang, 'fr');
@@ -191,13 +198,13 @@ test('readImport acepta las versiones 1 y 2 de JSON', () => {
 });
 
 test('un lemma guardado en el JSON no se cree: se recalcula', () => {
-  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 2, words: [word('la maison', 'la casa', { gender: 'f', lang: 'fr', lemma: 'otra' })] });
+  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 2, words: [legacy('la maison', 'la casa', { gender: 'f', lang: 'fr', lemma: 'otra' })] });
   const plan = planImport(readImport(text, 'v.json').rows, []);
   assert.equal(plan.newWords[0].word.lemma, 'maison');
 });
 
 test('un JSON con idioma no admitido da una fila inválida', () => {
-  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 2, words: [word('cat', 'gato', { lang: 'en' })] });
+  const text = JSON.stringify({ format: 'app-frances-vocabulario', version: 2, words: [legacy('cat', 'gato', { lang: 'en' })] });
   const plan = planImport(readImport(text, 'v.json').rows, []);
   assert.equal(plan.newWords.length, 0);
   assert.deepEqual(plan.invalid, [{ row: 1, reasons: ['Idioma no admitido.'] }]);

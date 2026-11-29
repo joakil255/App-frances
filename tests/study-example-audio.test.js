@@ -7,9 +7,9 @@ import { MESSAGES } from '../js/lib/messages.js';
 const study = readFileSync(new URL('../js/screens/study.js', import.meta.url), 'utf8');
 
 // --- Cableado en la pantalla Estudiar ---
-test('el botón del ejemplo lee exampleFr con la misma función de voz', () => {
+test('el botón del ejemplo lee exampleTerm con la misma función de voz', () => {
   assert.match(study, /\[data-listen-example\]/);
-  assert.match(study, /function listenExample\(\)[\s\S]*?playFrench\(\{[^}]*session\.current\.word\.exampleFr/);
+  assert.match(study, /function listenExample\(\)[\s\S]*?playFrench\(\{[^}]*session\.current\.word\.exampleTerm/);
 });
 
 test('el botón del ejemplo no califica ni gira la tarjeta', () => {
@@ -19,7 +19,7 @@ test('el botón del ejemplo no califica ni gira la tarjeta', () => {
 });
 
 test('el atajo O y el botón de la palabra no cambian: siguen leyendo la palabra', () => {
-  assert.match(study, /function listen\(\)[\s\S]*?text: session\.current\.word\.fr/);
+  assert.match(study, /function listen\(\)[\s\S]*?text: session\.current\.word\.term/);
 });
 
 // --- playFrench (la función compartida): aviso sin voz francesa y corte del audio anterior ---

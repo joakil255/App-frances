@@ -74,7 +74,7 @@ export function initWordCard({ wordStore, cache, fetch, isOnline, hostname, getC
     saveButton.hidden = false;
   }
 
-  const inVocabulary = (result) => findInVocabulary(wordStore.getWords(), { lang: LANG, lemma: result.lemma, fr: result.baseWithArticle });
+  const inVocabulary = (result) => findInVocabulary(wordStore.getWords(), { lang: LANG, lemma: result.lemma, term: result.baseWithArticle });
 
   function showResult(result) {
     field('context').textContent = result.contextTranslation;

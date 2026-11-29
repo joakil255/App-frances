@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeText, validateWord, duplicateKey, searchKey, sortWords, filterWords, categoriesOf, lemmaOf, upgradeWord,
+  normalizeText, validateWord, searchKey, sortWords, filterWords, categoriesOf, fromLegacyWord, toLegacyWord, wordsOfLang,
 } from '../js/lib/words.js';
+import { french, duplicateKey, lemmaOf } from '../js/lang/fr.js';
+import { fake } from './helpers/fake-language.js';
 
-const base = { fr: 'la maison', es: 'la casa', exampleFr: '', exampleEs: '', category: '', gender: 'f' };
-const errorsOf = (input, existing, ownId) => validateWord({ ...base, ...input }, existing, ownId).errors;
+// Entrada en el esquema 3; «gender» se pasa aparte y va a fields
+const base = { lang: 'fr', term: 'la maison', meaning: 'la casa', exampleTerm: '', exampleMeaning: '', category: '' };
+const entry = ({ gender = 'f', ...rest } = {}) => ({ ...base, ...rest, fields: { gender } });
+const check = (input, existingWords = [], ownId = null) => validateWord(entry(input), { language: french, existingWords, ownId });
+const errorsOf = (input, existing, ownId) => check(input, existing, ownId).errors;
 
 test('normalizeText recorta, junta espacios y usa NFC', () => {
   assert.equal(normalizeText('  la   maison \n'), 'la maison');
@@ -14,55 +19,55 @@ test('normalizeText recorta, junta espacios y usa NFC', () => {
 });
 
 test('una palabra correcta es válida y sale normalizada', () => {
-  const result = validateWord({ ...base, fr: ' la  maison ', needsReview: 1 });
+  const result = check({ term: ' la  maison ', needsReview: 1 });
   assert.equal(result.ok, true);
   assert.deepEqual(result.errors, {});
   assert.deepEqual(result.word, {
-    fr: 'la maison', es: 'la casa', exampleFr: '', exampleEs: '', category: '', gender: 'f', needsReview: true,
-    lang: 'fr', lemma: 'maison',
+    term: 'la maison', meaning: 'la casa', exampleTerm: '', exampleMeaning: '', category: '', fields: { gender: 'f' },
+    needsReview: true, lang: 'fr', lemma: 'maison',
   });
 });
 
 test('francés y español son obligatorios (también si solo hay espacios)', () => {
-  assert.equal(errorsOf({ fr: '' }).fr, 'Escribe la palabra en francés.');
-  assert.equal(errorsOf({ fr: '   ', gender: null }).fr, 'Escribe la palabra en francés.');
-  assert.equal(errorsOf({ es: ' ' }).es, 'Escribe la traducción al español.');
+  assert.equal(errorsOf({ term: '' }).term, 'Escribe la palabra en francés.');
+  assert.equal(errorsOf({ term: '   ', gender: null }).term, 'Escribe la palabra en francés.');
+  assert.equal(errorsOf({ meaning: ' ' }).meaning, 'Escribe la traducción al español.');
 });
 
 test('máximo 200 caracteres por campo', () => {
   const ok = 'la ' + 'a'.repeat(197);
-  assert.equal(errorsOf({ fr: ok }).fr, undefined);
-  assert.equal(errorsOf({ fr: ok + 'a' }).fr, 'Máximo 200 caracteres.');
+  assert.equal(errorsOf({ term: ok }).term, undefined);
+  assert.equal(errorsOf({ term: ok + 'a' }).term, 'Máximo 200 caracteres.');
   assert.equal(errorsOf({ category: 'c'.repeat(201) }).category, 'Máximo 200 caracteres.');
 });
 
 test('si hay una frase de ejemplo, la otra es obligatoria', () => {
-  assert.equal(errorsOf({ exampleFr: 'La maison est grande.' }).exampleEs, 'Falta la traducción del ejemplo.');
-  assert.equal(errorsOf({ exampleEs: 'La casa es grande.' }).exampleFr, 'Falta el ejemplo en francés.');
-  assert.deepEqual(errorsOf({ exampleFr: 'La maison est grande.', exampleEs: 'La casa es grande.' }), {});
+  assert.equal(errorsOf({ exampleTerm: 'La maison est grande.' }).exampleMeaning, 'Falta la traducción del ejemplo.');
+  assert.equal(errorsOf({ exampleMeaning: 'La casa es grande.' }).exampleTerm, 'Falta el ejemplo en francés.');
+  assert.deepEqual(errorsOf({ exampleTerm: 'La maison est grande.', exampleMeaning: 'La casa es grande.' }), {});
 });
 
 test('el género solo puede ser m, f o vacío', () => {
-  assert.equal(validateWord({ ...base, gender: '' }).word.gender, null);
+  assert.equal(check({ gender: '' }).word.fields.gender, null);
   assert.equal(errorsOf({ gender: 'x' }).gender, 'El género debe ser masculino, femenino o sin género.');
 });
 
 test('con género, el francés debe llevar artículo', () => {
-  assert.equal(errorsOf({ fr: 'maison' }).fr, "Con género, escribe el artículo: le, la, l', les, un, une o des.");
-  assert.equal(errorsOf({ fr: 'être', gender: null }).fr, undefined);
+  assert.equal(errorsOf({ term: 'maison' }).term, "Con género, escribe el artículo: le, la, l', les, un, une o des.");
+  assert.equal(errorsOf({ term: 'être', gender: null }).term, undefined);
 });
 
 test('el artículo debe coincidir con el género', () => {
-  assert.equal(errorsOf({ fr: 'la chat', gender: 'm' }).gender, '«la» es femenino: cambia el género o el artículo.');
-  assert.equal(errorsOf({ fr: 'une chat', gender: 'm' }).gender, '«une» es femenino: cambia el género o el artículo.');
-  assert.equal(errorsOf({ fr: 'le maison', gender: 'f' }).gender, '«le» es masculino: cambia el género o el artículo.');
-  assert.equal(errorsOf({ fr: 'Le Chat', gender: 'm' }).gender, undefined);
+  assert.equal(errorsOf({ term: 'la chat', gender: 'm' }).gender, '«la» es femenino: cambia el género o el artículo.');
+  assert.equal(errorsOf({ term: 'une chat', gender: 'm' }).gender, '«une» es femenino: cambia el género o el artículo.');
+  assert.equal(errorsOf({ term: 'le maison', gender: 'f' }).gender, '«le» es masculino: cambia el género o el artículo.');
+  assert.equal(errorsOf({ term: 'Le Chat', gender: 'm' }).gender, undefined);
 });
 
 test("l', l’, les y des valen con cualquier género", () => {
-  for (const fr of ["l'eau", 'l’eau', 'les enfants', 'des pommes']) {
-    assert.deepEqual(errorsOf({ fr, gender: 'f' }), {}, fr);
-    assert.deepEqual(errorsOf({ fr, gender: 'm' }), {}, fr);
+  for (const term of ["l'eau", 'l’eau', 'les enfants', 'des pommes']) {
+    assert.deepEqual(errorsOf({ term, gender: 'f' }), {}, term);
+    assert.deepEqual(errorsOf({ term, gender: 'm' }), {}, term);
   }
 });
 
@@ -73,13 +78,13 @@ test('duplicateKey ignora mayúsculas, espacios y el tipo de apóstrofo, pero no
 });
 
 test('no deja guardar una palabra que ya está en la lista', () => {
-  const existing = [{ id: 'w1', ...base }];
-  assert.equal(errorsOf({ fr: 'La  Maison' }, existing).fr, '«La Maison» ya está en tu lista.');
+  const existing = [{ id: 'w1', ...entry() }];
+  assert.equal(errorsOf({ term: 'La  Maison' }, existing).term, '«La Maison» ya está en tu lista.');
 });
 
 test('editar una palabra cambiando solo mayúsculas no la marca como duplicada de sí misma', () => {
-  const existing = [{ id: 'w1', ...base, fr: 'Le chat', gender: 'm' }];
-  assert.deepEqual(errorsOf({ fr: 'le chat', gender: 'm' }, existing, 'w1'), {});
+  const existing = [{ id: 'w1', ...entry({ term: 'Le chat', gender: 'm' }) }];
+  assert.deepEqual(errorsOf({ term: 'le chat', gender: 'm' }, existing, 'w1'), {});
 });
 
 test('searchKey quita acentos, mayúsculas y unifica el apóstrofo', () => {
@@ -88,67 +93,72 @@ test('searchKey quita acentos, mayúsculas y unifica el apóstrofo', () => {
   assert.equal(searchKey('L’Œuf'), "l'œuf");
 });
 
+const word = (id, term, meaning, category, gender) => ({ id, lang: 'fr', term, meaning, category, fields: { gender } });
 const words = [
-  { id: '1', fr: 'être', es: 'ser, estar', category: 'Verbos', gender: null },
-  { id: '2', fr: 'la fenêtre', es: 'la ventana', category: 'Casa', gender: 'f' },
-  { id: '3', fr: 'la tête', es: 'la cabeza', category: '', gender: 'f' },
-  { id: '4', fr: 'le pain', es: 'el pan', category: 'Comida', gender: 'm' },
-  { id: '5', fr: "l'eau", es: 'el agua', category: 'Comida', gender: 'f' },
-  { id: '6', fr: 'la maison', es: 'la casa', category: 'Casa', gender: 'f' },
+  word('1', 'être', 'ser, estar', 'Verbos', null),
+  word('2', 'la fenêtre', 'la ventana', 'Casa', 'f'),
+  word('3', 'la tête', 'la cabeza', '', 'f'),
+  word('4', 'le pain', 'el pan', 'Comida', 'm'),
+  word('5', "l'eau", 'el agua', 'Comida', 'f'),
+  word('6', 'la maison', 'la casa', 'Casa', 'f'),
 ];
-const frs = (list) => list.map((w) => w.fr);
+const terms = (list) => list.map((w) => w.term);
 
 test('la búsqueda ignora acentos y busca también en español', () => {
-  assert.deepEqual(frs(filterWords(words, { query: 'etre' })), ['être', 'la fenêtre']);
-  assert.deepEqual(frs(filterWords(words, { query: 'tete' })), ['la tête']);
-  assert.deepEqual(frs(filterWords(words, { query: 'CASA' })), ['la maison']);
-  assert.equal(filterWords(words, { query: '   ' }).length, words.length);
+  assert.deepEqual(terms(filterWords(words, { query: 'etre' }, french)), ['être', 'la fenêtre']);
+  assert.deepEqual(terms(filterWords(words, { query: 'tete' }, french)), ['la tête']);
+  assert.deepEqual(terms(filterWords(words, { query: 'CASA' }, french)), ['la maison']);
+  assert.equal(filterWords(words, { query: '   ' }, french).length, words.length);
 });
 
 test('filtra por categoría (incluida sin categoría) y por género', () => {
-  assert.deepEqual(frs(filterWords(words, { category: 'Comida' })), ["l'eau", 'le pain']);
-  assert.deepEqual(frs(filterWords(words, { category: '' })), ['la tête']);
-  assert.deepEqual(frs(filterWords(words, { gender: 'm' })), ['le pain']);
-  assert.deepEqual(frs(filterWords(words, { gender: 'none' })), ['être']);
-  assert.deepEqual(frs(filterWords(words, { gender: 'f', category: 'Casa' })), ['la fenêtre', 'la maison']);
+  assert.deepEqual(terms(filterWords(words, { category: 'Comida' }, french)), ["l'eau", 'le pain']);
+  assert.deepEqual(terms(filterWords(words, { category: '' }, french)), ['la tête']);
+  assert.deepEqual(terms(filterWords(words, { gender: 'm' }, french)), ['le pain']);
+  assert.deepEqual(terms(filterWords(words, { gender: 'none' }, french)), ['être']);
+  assert.deepEqual(terms(filterWords(words, { gender: 'f', category: 'Casa' }, french)), ['la fenêtre', 'la maison']);
+});
+
+test('el filtro de género mira fields.gender', () => {
+  const list = [{ ...word('a', 'le chat', 'el gato', '', 'm') }, { ...word('b', 'la mer', 'el mar', '', 'f'), gender: 'm' }];
+  assert.deepEqual(terms(filterWords(list, { gender: 'm' }, french)), ['le chat']);
+  assert.deepEqual(terms(filterWords(list, { gender: 'f' }, french)), ['la mer']);
 });
 
 test('ordena alfabéticamente en francés ignorando el artículo', () => {
-  assert.deepEqual(frs(sortWords(words)), ["l'eau", 'être', 'la fenêtre', 'la maison', 'le pain', 'la tête']);
+  assert.deepEqual(terms(sortWords(words, french)), ["l'eau", 'être', 'la fenêtre', 'la maison', 'le pain', 'la tête']);
 });
 
 test('categoriesOf devuelve las categorías únicas y ordenadas, sin la vacía', () => {
-  assert.deepEqual(categoriesOf(words), ['Casa', 'Comida', 'Verbos']);
+  assert.deepEqual(categoriesOf(words, french), ['Casa', 'Comida', 'Verbos']);
 });
 
 test('filtra 1.000 palabras en menos de 50 ms', () => {
-  const many = Array.from({ length: 1000 }, (_, i) => ({
-    id: String(i), fr: `le mot${i} é`, es: `palabra ${i}`, category: `c${i % 10}`, gender: 'm',
-  }));
-  filterWords(many, { query: 'mot' }); // primera vez: calienta el motor
+  const many = Array.from({ length: 1000 }, (_, i) => word(String(i), `le mot${i} é`, `palabra ${i}`, `c${i % 10}`, 'm'));
+  filterWords(many, { query: 'mot' }, french); // primera vez: calienta el motor
   const start = performance.now();
-  const result = filterWords(many, { query: 'MOT9', category: 'c9' });
+  const result = filterWords(many, { query: 'MOT9', category: 'c9' }, french);
   assert.ok(performance.now() - start < 50, 'demasiado lento');
   assert.ok(result.length > 0);
 });
 
 // --- Mejora B de la auditoría: la palabra francesa se guarda con el apóstrofo recto y sin espacios a su lado ---
-const saved = (fr, extra = {}) => validateWord({ ...base, gender: null, fr, ...extra }).word;
+const saved = (term, extra = {}) => check({ gender: null, term, ...extra }).word;
 
 test('al guardar, el apóstrofo de la palabra se unifica y pierde los espacios', () => {
-  for (const fr of ['l’ami', "l' ami", 'l ’ami', 'l ʼ ami', 'l‘ami']) {
-    assert.equal(saved(fr).fr, "l'ami", fr);
+  for (const term of ['l’ami', "l' ami", 'l ’ami', 'l ʼ ami', 'l‘ami']) {
+    assert.equal(saved(term).term, "l'ami", term);
   }
-  assert.equal(saved('L’Ami').fr, "L'Ami"); // no cambia las mayúsculas
+  assert.equal(saved('L’Ami').term, "L'Ami"); // no cambia las mayúsculas
 });
 
 test('las palabras sin apóstrofo o con apóstrofo interno no cambian', () => {
-  for (const fr of ["aujourd'hui", "s'il vous plaît", 'la maison', 'bonjour']) assert.equal(saved(fr).fr, fr);
+  for (const term of ["aujourd'hui", "s'il vous plaît", 'la maison', 'bonjour']) assert.equal(saved(term).term, term);
 });
 
 test('el ejemplo en francés no se normaliza (puede tener comillas)', () => {
-  assert.equal(saved('le chat', { exampleFr: "Il dit 'oui'.", exampleEs: 'Dice «sí».' }).exampleFr, "Il dit 'oui'.");
-  assert.equal(saved('le chat', { exampleFr: 'L’œuf est là.', exampleEs: 'El huevo está ahí.' }).exampleFr, 'L’œuf est là.');
+  assert.equal(saved('le chat', { exampleTerm: "Il dit 'oui'.", exampleMeaning: 'Dice «sí».' }).exampleTerm, "Il dit 'oui'.");
+  assert.equal(saved('le chat', { exampleTerm: 'L’œuf est là.', exampleMeaning: 'El huevo está ahí.' }).exampleTerm, 'L’œuf est là.');
 });
 
 test("duplicateKey trata «l' ami», «l'ami» y «l’ami» como la misma palabra", () => {
@@ -157,9 +167,9 @@ test("duplicateKey trata «l' ami», «l'ami» y «l’ami» como la misma palab
 });
 
 test('guardar «l\' ami» con una «l’ami» ya guardada avisa; editar esa misma no', () => {
-  const existing = [{ id: 'w1', fr: 'l’ami' }];
-  assert.match(errorsOf({ fr: "l' ami", gender: null }, existing).fr, /ya está en tu lista/);
-  assert.deepEqual(errorsOf({ fr: "l' ami", gender: null }, existing, 'w1'), {});
+  const existing = [{ id: 'w1', lang: 'fr', term: 'l’ami' }];
+  assert.match(errorsOf({ term: "l' ami", gender: null }, existing).term, /ya está en tu lista/);
+  assert.deepEqual(errorsOf({ term: "l' ami", gender: null }, existing, 'w1'), {});
 });
 
 // --- Etapa 10: idioma y forma base (lemma) de cada palabra ---
@@ -194,31 +204,97 @@ test('lemmaOf usa NFC, junta espacios de más y acepta texto vacío', () => {
 });
 
 test('validateWord agrega el idioma y la forma base', () => {
-  const { word } = validateWord({ ...base, fr: ' L’école ' });
+  const { word } = check({ term: ' L’école ' });
   assert.equal(word.lang, 'fr');
   assert.equal(word.lemma, 'école');
-  assert.equal(validateWord({ ...base, fr: 'manger', gender: null, lang: 'fr' }).word.lemma, 'manger');
+  assert.equal(check({ term: 'manger', gender: null, lang: 'fr' }).word.lemma, 'manger');
 });
 
 test('validateWord rechaza un idioma distinto del francés', () => {
   assert.equal(errorsOf({ lang: 'en' }).lang, 'Idioma no admitido.');
   assert.equal(errorsOf({ lang: 'fr' }).lang, undefined);
-  assert.equal(validateWord({ ...base, lang: 'en' }).ok, false);
+  assert.equal(check({ lang: 'en' }).ok, false);
 });
 
 test('el formulario sigue permitiendo «le livre» y «la livre»', () => {
-  const existing = [{ id: 'w1', ...validateWord({ ...base, fr: 'le livre', gender: 'm' }).word }];
-  assert.deepEqual(errorsOf({ fr: 'la livre', gender: 'f' }, existing), {});
+  const existing = [{ id: 'w1', ...check({ term: 'le livre', gender: 'm' }).word }];
+  assert.deepEqual(errorsOf({ term: 'la livre', gender: 'f' }, existing), {});
 });
 
-test('upgradeWord agrega lang y lemma sin tocar nada más', () => {
+test('fromLegacyWord pasa una palabra v1/v2 al esquema 3 sin tocar nada más', () => {
   const old = {
     id: 'w1', fr: 'L’école', es: 'la escuela', exampleFr: '', exampleEs: '', category: 'Casa', gender: 'f',
     needsReview: false, createdAt: '2026-11-01T10:00:00.000Z', updatedAt: '2026-11-02T10:00:00.000Z',
   };
   const copy = structuredClone(old);
-  const upgraded = upgradeWord(old);
-  assert.deepEqual(upgraded, { ...copy, lang: 'fr', lemma: 'école' });
+  assert.deepEqual(fromLegacyWord(old), {
+    id: 'w1', lang: 'fr', term: 'L’école', meaning: 'la escuela', exampleTerm: '', exampleMeaning: '', category: 'Casa',
+    needsReview: false, fields: { gender: 'f' }, createdAt: '2026-11-01T10:00:00.000Z', updatedAt: '2026-11-02T10:00:00.000Z',
+  });
   assert.deepEqual(old, copy, 'no cambia la palabra original');
-  assert.equal(upgradeWord({ id: 'w2', fr: 'un peu', gender: null }).lemma, 'un peu');
+  const peu = fromLegacyWord({ id: 'w2', fr: 'un peu', gender: null });
+  assert.equal(french.lemmaOf(peu.term, peu.fields), 'un peu');
+});
+
+// --- Etapa 18: palabras en el esquema 3 ---
+test('fromLegacyWord: los campos ausentes pasan a vacío, false y null (foco 2)', () => {
+  assert.deepEqual(fromLegacyWord({ id: 'a', fr: 'le chat', es: 'el gato', gender: 'm', createdAt: 't', updatedAt: 't' }), {
+    id: 'a', lang: 'fr', term: 'le chat', meaning: 'el gato', exampleTerm: '', exampleMeaning: '', category: '',
+    needsReview: false, fields: { gender: 'm' }, createdAt: 't', updatedAt: 't',
+  });
+  const noGender = fromLegacyWord({ id: 'b', fr: 'bonjour', es: 'hola', gender: undefined, lang: 'fr', lemma: 'bonjour' });
+  assert.equal(noGender.fields.gender, null);
+  assert.equal(noGender.lemma, 'bonjour', 'conserva el lemma de una v2');
+  assert.equal(validateWord(noGender, { language: french }).ok, true, 'no queda inválida');
+});
+
+test('fromLegacyWord conserva el idioma que traiga la palabra', () => {
+  assert.equal(fromLegacyWord({ fr: 'cat', es: 'gato', lang: 'en' }).lang, 'en');
+});
+
+test('toLegacyWord es la inversa de fromLegacyWord', () => {
+  const old = {
+    id: 'w1', fr: "l'école", es: 'la escuela', exampleFr: 'Je vais à l’école.', exampleEs: 'Voy a la escuela.',
+    category: 'Casa', gender: 'f', needsReview: true, lang: 'fr', lemma: 'école', createdAt: 'c', updatedAt: 'u',
+  };
+  assert.deepEqual(toLegacyWord(fromLegacyWord(old)), old);
+});
+
+test('con language null, validateWord da errors.lang', () => {
+  const result = validateWord({ ...base, lang: 'zz', fields: {} }, { language: null });
+  assert.equal(result.ok, false);
+  assert.equal(result.errors.lang, 'Idioma no admitido.');
+});
+
+test('los textos que nombran el idioma usan su nombre', () => {
+  const { errors } = validateWord({ lang: 'xx', term: '', meaning: 'algo', exampleMeaning: 'Una frase.' }, { language: fake });
+  assert.equal(errors.term, 'Escribe la palabra en prueba.');
+  assert.equal(errors.exampleTerm, 'Falta el ejemplo en prueba.');
+});
+
+test('las duplicadas se buscan solo en el mismo idioma', () => {
+  const existing = [{ id: 'w1', ...entry({ term: 'le chat', gender: 'm' }) }];
+  const other = validateWord({ lang: 'xx', term: 'le chat', meaning: 'el gato' }, { language: fake, existingWords: existing });
+  assert.equal(other.ok, true);
+  assert.equal(other.word.lemma, 'le chat');
+  assert.deepEqual(other.word.fields, {});
+  const again = [...existing, { id: 'w2', ...other.word }];
+  const repeated = validateWord({ lang: 'xx', term: 'Le Chat', meaning: 'el gato' }, { language: fake, existingWords: again });
+  assert.equal(repeated.errors.term, '«Le Chat» ya está en tu lista.');
+});
+
+test('validateWord contra 5000 palabras existentes da el resultado correcto', () => {
+  const many = Array.from({ length: 5000 }, (_, i) => ({ id: `w${i}`, ...entry({ term: `le mot${i}`, gender: 'm' }) }));
+  const start = performance.now();
+  assert.equal(errorsOf({ term: 'le mot4999', gender: 'm' }, many).term, '«le mot4999» ya está en tu lista.');
+  assert.deepEqual(errorsOf({ term: 'le mot5000', gender: 'm' }, many), {});
+  assert.deepEqual(errorsOf({ term: 'le mot4999', gender: 'm' }, many, 'w4999'), {});
+  assert.ok(performance.now() - start < 500, 'demasiado lento');
+});
+
+test('wordsOfLang deja solo las palabras de ese idioma', () => {
+  const list = [{ id: '1', lang: 'fr' }, { id: '2', lang: 'xx' }, { id: '3', lang: 'fr' }];
+  assert.deepEqual(wordsOfLang(list, 'fr').map((w) => w.id), ['1', '3']);
+  assert.deepEqual(wordsOfLang(list, 'zz'), []);
+  assert.deepEqual(wordsOfLang([], 'fr'), []);
 });

@@ -10,7 +10,10 @@ const seq = (...values) => {
   let i = 0;
   return () => values[i++ % values.length];
 };
-const word = (n, fields = {}) => ({ id: `w${n}`, fr: `le mot ${n}`, es: `la palabra ${n}`, exampleFr: `Phrase ${n}.`, exampleEs: `Frase ${n}.`, ...fields });
+const word = (n, extra = {}) => ({
+  id: `w${n}`, lang: 'fr', term: `le mot ${n}`, meaning: `la palabra ${n}`, exampleTerm: `Phrase ${n}.`, exampleMeaning: `Frase ${n}.`,
+  fields: { gender: 'm' }, ...extra,
+});
 const makeWords = (n) => Array.from({ length: n }, (_, i) => word(i + 1));
 const cardFor = (wordId, direction) => ({ [`${wordId}:${direction}`]: { id: `${wordId}:${direction}`, wordId, direction } });
 const ids = (list) => list.map((w) => w.id);
@@ -53,25 +56,25 @@ test('QZ3: el azar cambia el orden', () => {
 });
 
 test('QZ4: en el dictado solo salen palabras con frase de ejemplo', () => {
-  const words = [word(1), word(2, { exampleFr: '' }), word(3, { exampleFr: '   ' }), word(4)];
+  const words = [word(1), word(2, { exampleTerm: '' }), word(3, { exampleTerm: '   ' }), word(4)];
   const picked = pickQuizWords({ words, cards: cardFor('w2', 'fr-es'), mode: 'dictation', random: seq(0.6) });
   assert.deepEqual(new Set(ids(picked)), new Set(['w1', 'w4']));
 });
 
 test('QZ5: 4 opciones, una correcta, sin textos repetidos, de las palabras del usuario', () => {
   const words = [
-    word(1, { es: 'el gato' }), word(2, { es: 'el gato' }), word(3, { es: 'La casa' }), word(4, { es: 'la  casa' }),
-    word(5, { es: 'el perro' }), word(6, { es: 'el pan' }), word(7, { es: 'el agua' }),
+    word(1, { meaning: 'el gato' }), word(2, { meaning: 'el gato' }), word(3, { meaning: 'La casa' }), word(4, { meaning: 'la  casa' }),
+    word(5, { meaning: 'el perro' }), word(6, { meaning: 'el pan' }), word(7, { meaning: 'el agua' }),
   ];
   for (const target of words) {
     for (const random of [seq(0), seq(0.99), seq(0.31, 0.62, 0.05)]) {
       const options = buildChoiceOptions({ word: target, words, random });
       assert.equal(options.length, 4);
       const correct = options.filter((o) => o.isCorrect);
-      assert.deepEqual(correct, [{ wordId: target.id, text: target.es, isCorrect: true }]);
+      assert.deepEqual(correct, [{ wordId: target.id, text: target.meaning, isCorrect: true }]);
       const keys = options.map((o) => normalizeAnswer(o.text));
       assert.equal(new Set(keys).size, 4, `${target.id}: ${keys}`);
-      for (const option of options) assert.ok(words.some((w) => w.id === option.wordId && w.es === option.text));
+      for (const option of options) assert.ok(words.some((w) => w.id === option.wordId && w.meaning === option.text));
     }
   }
 });
@@ -93,14 +96,14 @@ test('QZ6: sin palabras no hay ningún modo', () => {
 test('QZ6: la opción múltiple pide 4 traducciones distintas', () => {
   const reason = 'Necesitas al menos 4 palabras con traducciones distintas.';
   assert.deepEqual(modeStatus({ words: makeWords(3), hasVoice: true }).choice, { available: false, reason });
-  const repeated = [word(1, { es: 'el gato' }), word(2, { es: 'El  gato' }), word(3), word(4)];
+  const repeated = [word(1, { meaning: 'el gato' }), word(2, { meaning: 'El  gato' }), word(3), word(4)];
   assert.deepEqual(modeStatus({ words: repeated, hasVoice: true }).choice, { available: false, reason });
   assert.deepEqual(modeStatus({ words: makeWords(4), hasVoice: true }).choice, { available: true, reason: null });
   assert.deepEqual(modeStatus({ words: makeWords(1), hasVoice: true }).write, { available: true, reason: null });
 });
 
 test('QZ6: el dictado pide frases de ejemplo y voz francesa', () => {
-  const noExamples = [word(1, { exampleFr: '' }), word(2, { exampleFr: ' ' })];
+  const noExamples = [word(1, { exampleTerm: '' }), word(2, { exampleTerm: ' ' })];
   assert.deepEqual(modeStatus({ words: noExamples, hasVoice: true }).dictation,
     { available: false, reason: 'Ninguna de tus palabras tiene frase de ejemplo. Añádelas en Palabras.' });
   assert.deepEqual(modeStatus({ words: makeWords(2), hasVoice: false }).dictation,
@@ -133,7 +136,7 @@ test('QZ7: el resumen cuenta aciertos (también solo-acento tolerado) y lista la
 });
 
 test('expectedAnswer según el modo', () => {
-  const w = word(1, { fr: "l'eau", es: 'el agua', exampleFr: "Je bois de l'eau." });
+  const w = word(1, { term: "l'eau", meaning: 'el agua', exampleTerm: "Je bois de l'eau." });
   assert.equal(expectedAnswer(w, 'write'), "l'eau");
   assert.equal(expectedAnswer(w, 'dictation'), "Je bois de l'eau.");
   assert.equal(expectedAnswer(w, 'choice'), 'el agua');

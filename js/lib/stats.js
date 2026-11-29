@@ -97,7 +97,8 @@ export function isCardMastered(card, algorithm) {
 
 // Nueva: ninguna tarjeta estudiada. Dominada: todas sus tarjetas estudiadas dominadas.
 // En aprendizaje: el resto. Solo cuentan las palabras que siguen en la lista.
-export function wordStates({ words, cards, algorithm }) {
+// language: el idioma de las palabras, para ordenar las dominadas como en Vocabulario.
+export function wordStates({ words, cards, algorithm, language }) {
   const states = { new: 0, learning: 0, mastered: 0, masteredWords: [] };
   for (const word of words) {
     const studied = DIRECTIONS.map((direction) => cards[cardIdOf(word.id, direction)])
@@ -111,6 +112,6 @@ export function wordStates({ words, cards, algorithm }) {
       states.learning += 1;
     }
   }
-  states.masteredWords = sortWords(states.masteredWords);
+  states.masteredWords = sortWords(states.masteredWords, language);
   return states;
 }

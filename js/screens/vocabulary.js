@@ -11,6 +11,9 @@ import { resolveRoute } from '../lib/router.js';
 
 const GENDER_NAMES = { m: 'masculino', f: 'femenino' };
 const FORM_FIELDS = ['fr', 'es', 'gender', 'category', 'exampleFr', 'exampleEs'];
+// El formulario conserva sus nombres (fr, es, …); la palabra usa los del esquema 3
+const WORD_KEY = { fr: 'term', es: 'meaning', category: 'category', exampleFr: 'exampleTerm', exampleEs: 'exampleMeaning' };
+const FORM_FIELD = { term: 'fr', meaning: 'es', exampleTerm: 'exampleFr', exampleMeaning: 'exampleEs' };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -46,7 +49,7 @@ function speakerIcon() {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-export function initVocabulary({ store, synth, now = () => new Date(), onWordsChanged = () => {} }) {
+export function initVocabulary({ store, synth, language, now = () => new Date(), onWordsChanged = () => {} }) {
   const search = $('#vocab-search');
   const categorySelect = $('#vocab-category');
   const genderSelect = $('#vocab-gender');
@@ -125,7 +128,7 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
 
   // --- Lista ---
   function renderCategories() {
-    const categories = categoriesOf(store.getWords());
+    const categories = categoriesOf(store.getWords(), language);
     const selected = categorySelect.value;
     const options = [el('option', { text: 'Todas', attrs: { value: 'all' } })];
     for (const name of categories) options.push(el('option', { text: name, attrs: { value: name } }));
@@ -137,9 +140,9 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
   }
 
   function wordRow(word) {
-    const listen = el('button', { className: 'listen-button', attrs: { type: 'button', 'aria-label': `Oír «${word.fr}»` } },
+    const listen = el('button', { className: 'listen-button', attrs: { type: 'button', 'aria-label': `Oír «${word.term}»` } },
       [speakerIcon()]);
-    listen.addEventListener('click', () => listenTo(word.fr, RATES.normal));
+    listen.addEventListener('click', () => listenTo(word.term, RATES.normal));
 
     const meta = el('span', { className: 'word-meta' });
     if (word.category) meta.append(el('span', { text: word.category }));
@@ -147,8 +150,8 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
 
     const open = el('button', { className: 'word-open', attrs: { type: 'button' } }, [
       el('span', { className: 'word-text' }, [
-        el('span', { className: 'word-fr', text: word.fr, attrs: { lang: 'fr' } }),
-        el('span', { className: 'word-es', text: word.es }),
+        el('span', { className: 'word-fr', text: word.term, attrs: { lang: 'fr' } }),
+        el('span', { className: 'word-es', text: word.meaning }),
         meta,
       ]),
       el('span', { className: 'word-chevron', text: '›', attrs: { 'aria-hidden': 'true' } }),
@@ -160,7 +163,7 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
 
   function render() {
     const all = store.getWords();
-    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderSelect.value });
+    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderSelect.value }, language);
     list.replaceChildren(...shown.map(wordRow));
     count.textContent = `${shown.length} de ${plural(all.length, 'palabra', 'palabras')}`;
     const noWords = all.length === 0;
@@ -190,24 +193,24 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
   // --- Ficha ---
   function openDetail(word, opener) {
     currentWord = word;
-    $('#detail-fr').textContent = word.fr;
-    $('.detail-es', detail).textContent = word.es;
-    const meta = [GENDER_NAMES[word.gender] ?? 'sin género', word.category].filter(Boolean).join(' · ');
+    $('#detail-fr').textContent = word.term;
+    $('.detail-es', detail).textContent = word.meaning;
+    const meta = [GENDER_NAMES[word.fields?.gender] ?? 'sin género', word.category].filter(Boolean).join(' · ');
     $('.detail-meta', detail).replaceChildren(
       el('span', { text: meta }),
       ...(word.needsReview ? [el('span', { className: 'tag-review', text: 'Revisar' })] : []),
     );
     const example = $('.detail-example', detail);
-    example.hidden = !word.exampleFr;
-    $('.example-fr', detail).textContent = word.exampleFr;
-    $('.example-es', detail).textContent = word.exampleEs;
+    example.hidden = !word.exampleTerm;
+    $('.example-fr', detail).textContent = word.exampleTerm;
+    $('.example-es', detail).textContent = word.exampleMeaning;
     $('.voice-notice', detail).hidden = true;
     openDialog(detail, opener);
   }
 
   detail.addEventListener('click', (event) => {
     const rateButton = event.target.closest('[data-rate]');
-    if (rateButton) listenTo(currentWord.fr, RATES[rateButton.dataset.rate], 'detail');
+    if (rateButton) listenTo(currentWord.term, RATES[rateButton.dataset.rate], 'detail');
     if (event.target.closest('[data-action="edit"]')) {
       const opener = returnFocusTo;
       detail.close();
@@ -216,7 +219,7 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
     if (event.target.closest('[data-action="delete"]')) {
       const opener = returnFocusTo;
       detail.close();
-      $('#delete-title').textContent = `¿Borrar «${currentWord.fr}»?`;
+      $('#delete-title').textContent = `¿Borrar «${currentWord.term}»?`;
       openDialog(deleteDialog, opener);
     }
   });
@@ -226,7 +229,7 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
     try {
       await store.deleteWord(currentWord.id);
       clearNotice();
-      say(`Se borró «${currentWord.fr}».`);
+      say(`Se borró «${currentWord.term}».`);
       returnFocusTo = search;
       deleteDialog.close();
       renderCategories();
@@ -259,10 +262,10 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
     form.reset();
     clearFormErrors();
     if (word) {
-      for (const field of ['fr', 'es', 'category', 'exampleFr', 'exampleEs']) form.elements[field].value = word[field] || '';
+      for (const [field, key] of Object.entries(WORD_KEY)) form.elements[field].value = word[key] || '';
       form.elements.needsReview.checked = Boolean(word.needsReview);
     }
-    const gender = word ? word.gender ?? '' : '';
+    const gender = word ? word.fields?.gender ?? '' : '';
     form.querySelector(`input[name="gender"][value="${gender}"]`).checked = true;
     openDialog(formDialog, opener);
     form.elements.fr.focus();
@@ -276,25 +279,28 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
     event.preventDefault();
     clearFormErrors();
     const input = {
-      fr: form.elements.fr.value,
-      es: form.elements.es.value,
-      gender: form.elements.gender.value,
+      lang: language.code,
+      term: form.elements.fr.value,
+      meaning: form.elements.es.value,
+      fields: { gender: form.elements.gender.value },
       category: form.elements.category.value,
-      exampleFr: form.elements.exampleFr.value,
-      exampleEs: form.elements.exampleEs.value,
+      exampleTerm: form.elements.exampleFr.value,
+      exampleMeaning: form.elements.exampleEs.value,
       needsReview: form.elements.needsReview.checked,
     };
     try {
       const result = await store.saveWord(input, editingId);
       if (!result.ok) {
-        for (const [field, text] of Object.entries(result.errors)) setFieldError(field, text);
-        const first = FORM_FIELDS.find((field) => result.errors[field]);
+        // Cada error vuelve a su campo de siempre (term → error-fr, …)
+        const errors = Object.fromEntries(Object.entries(result.errors).map(([key, text]) => [FORM_FIELD[key] ?? key, text]));
+        for (const [field, text] of Object.entries(errors)) setFieldError(field, text);
+        const first = FORM_FIELDS.find((field) => errors[field]);
         const target = first === 'gender' ? form.querySelector('input[name="gender"]:checked') : form.elements[first];
         target.focus();
         return;
       }
       clearNotice();
-      say(`Se guardó «${result.word.fr}».`);
+      say(`Se guardó «${result.word.term}».`);
       renderCategories();
       render();
       // El foco vuelve a la palabra guardada (si el filtro la oculta, al buscador)
@@ -449,7 +455,7 @@ export function initVocabulary({ store, synth, now = () => new Date(), onWordsCh
       if (corruptBackupKey) {
         showNotice(MESSAGES.corruptWords.title, MESSAGES.corruptWords.text);
       }
-      // No se pudo guardar la versión 2: las palabras siguen en memoria; se avisa del almacenamiento
+      // No se pudo guardar la migración: las palabras siguen en memoria; se avisa del almacenamiento
       if (migrationError) storageProblem(migrationError);
     } catch (error) {
       storageProblem(error);

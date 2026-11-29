@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readImport, planImport } from '../js/lib/transfer.js';
-import { duplicateKey, lemmaOf } from '../js/lib/words.js';
+import { duplicateKey, lemmaOf } from '../js/lang/fr.js';
 import { INITIAL_WORDS } from '../js/data/initial-words.js';
 import { exampleWordCount, textProblems } from './helpers/content-checks.js';
 
@@ -120,7 +120,7 @@ test('regla 6: sin formas del español de España', () => {
 
 test('regla 7: sin duplicados dentro del mazo ni con las 60 iniciales', () => {
   const seen = new Set();
-  const initial = new Set(INITIAL_WORDS.map((w) => duplicateKey(w.fr)));
+  const initial = new Set(INITIAL_WORDS.map((w) => duplicateKey(w.term)));
   for (const entry of words()) {
     const key = duplicateKey(entry.fr);
     assert.ok(!seen.has(key), `${label(entry)} repetida`);
@@ -147,7 +147,7 @@ test('regla 10: la importación de la Etapa 2 lo acepta entero', () => {
     assert.deepEqual(plan.invalid, []);
     for (const { word } of plan.newWords) {
       assert.equal(word.lang, 'fr');
-      assert.equal(word.lemma, lemmaOf(word.fr, word.gender));
+      assert.equal(word.lemma, lemmaOf(word.term, word.fields.gender));
     }
   }
 });

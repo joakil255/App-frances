@@ -2,7 +2,9 @@
 // readBackup lo valida todo antes de devolver nada; restoreBackup nunca deja datos a medias.
 // El historial solo tiene que ser una lista: Progreso ya ignora las respuestas raras, y exigir
 // más podría dejar sin restaurar una copia hecha por la propia app.
-import { validateWord, duplicateKey, upgradeWord } from './words.js';
+import { validateWord, fromLegacyWord, toLegacyWord } from './words.js';
+// TEMPORAL: se quita en la Tarea 5
+import { french } from '../lang/fr.js';
 import { STORAGE_KEY, toStorageError } from './storage.js';
 import { STUDY_KEY, validateSettings } from './study-storage.js';
 import { cardIdOf } from './scheduler.js';
@@ -13,7 +15,7 @@ export const BACKUP_FORMAT = 'app-frances-copia';
 export const BACKUP_VERSION = 6;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const WORDS_FORMAT = 'app-frances-vocabulario';
-const SCHEMA_VERSION = 2; // palabras con lang y lemma
+const SCHEMA_VERSION = 3; // palabras guardadas con term, meaning y fields
 const STUDY_SCHEMA_VERSION = 1;
 const TEXTS_SCHEMA_VERSION = 1;
 const BUILD_SCHEMA_VERSION = 2; // con lastPractice
@@ -37,9 +39,17 @@ const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
+// La copia v6 guarda las palabras con los nombres de antes (fr, es, …), con lang y lemma calculados
+const legacyWord = (word) => ({ ...toLegacyWord(word), lang: 'fr', lemma: french.lemmaOf(word.term, word.fields) });
+// Palabra leída de la copia → esquema 3; lang y lemma se recalculan siempre
+function currentWord(word) {
+  const converted = fromLegacyWord(word);
+  return { ...converted, lang: 'fr', lemma: french.lemmaOf(converted.term, converted.fields) };
+}
+
 export function buildBackup({ words, study, texts = [], build = { progress: {}, cards: {} }, now }) {
   const { cards, history, settings } = study;
-  const data = { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: now.toISOString(), words: words.map(upgradeWord), study: { cards, history, settings }, texts, build: { progress: build.progress, cards: build.cards } };
+  const data = { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: now.toISOString(), words: words.map(legacyWord), study: { cards, history, settings }, texts, build: { progress: build.progress, cards: build.cards } };
   // El carácter de reemplazo se escribe como escape JSON: es el mismo texto al leerlo, y así
   // readBackup no lo confunde con un archivo mal codificado
   return `${JSON.stringify(data, null, 2).replace(/\uFFFD/g, '\\ufffd')}\n`;
@@ -56,8 +66,8 @@ function validWords(words) {
   for (const word of words) {
     if (!isObject(word) || !isText(word.id) || ids.has(word.id)) return false;
     if (typeof word.createdAt !== 'string' || typeof word.updatedAt !== 'string') return false;
-    if (!validateWord(word).ok) return false;
-    const key = duplicateKey(word.fr);
+    if (!validateWord(fromLegacyWord(word), { language: french }).ok) return false;
+    const key = french.duplicateKey(word.fr);
     if (keys.has(key)) return false;
     ids.add(word.id);
     keys.add(key);
@@ -120,7 +130,7 @@ export function readBackup(text) {
   return {
     fatal: null,
     // lang y lemma se recalculan siempre: no se confía en lo que traiga el archivo
-    backup: { words: data.words.map(upgradeWord), study: { cards, history, settings }, texts, build, createdAt: data.createdAt },
+    backup: { words: data.words.map(currentWord), study: { cards, history, settings }, texts, build, createdAt: data.createdAt },
     summary: {
       words: data.words.length, cards: Object.keys(cards).length, answers: history.length, createdAt: data.createdAt,
       ...(texts ? { texts: texts.length } : {}),

@@ -201,7 +201,7 @@ test('watchExternalChanges ignora cambios de otras claves (también las palabras
 
 test('cerrar y reabrir a mitad de la sesión: mismo progreso y misma cola, sin nuevas extra', async () => {
   const backend = new MemoryStorage();
-  const words = Array.from({ length: 8 }, (_, i) => ({ id: `w${i + 1}`, fr: `mot ${i + 1}`, es: `palabra ${i + 1}` }));
+  const words = Array.from({ length: 8 }, (_, i) => ({ id: `w${i + 1}`, lang: 'fr', term: `mot ${i + 1}`, meaning: `palabra ${i + 1}` }));
   const first = makeStore(backend);
   await first.load();
   await first.saveSettings({ ...DEFAULT_SETTINGS, newPerDay: '5' });

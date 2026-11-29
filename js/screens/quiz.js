@@ -143,7 +143,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
     $('#quiz-prompt-label').textContent = PROMPT_LABELS[mode];
     prompt.hidden = mode === 'dictation';
-    prompt.textContent = mode === 'choice' ? word.fr : mode === 'write' ? word.es : '';
+    prompt.textContent = mode === 'choice' ? word.term : mode === 'write' ? word.meaning : '';
     if (mode === 'choice') prompt.setAttribute('lang', 'fr');
     else prompt.removeAttribute('lang');
     promptListen.hidden = mode !== 'choice';
@@ -170,7 +170,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     if (mode === 'choice') card.focus();
     else input.focus(); // abre el teclado en pantalla
     // El dictado suena solo: siempre llega aquí tras un toque (Empezar o Siguiente)
-    if (mode === 'dictation') speakFrench(word.exampleFr);
+    if (mode === 'dictation') speakFrench(word.exampleTerm);
   }
 
   function setInputError(text) {
@@ -258,16 +258,16 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     $('#quiz-feedback-listen').hidden = mode === 'choice'; // en (a) el altavoz está en la tarjeta
 
     const translation = $('#quiz-correct-translation');
-    translation.hidden = mode !== 'dictation' || !word.exampleEs;
-    translation.textContent = mode === 'dictation' ? word.exampleEs || '' : '';
+    translation.hidden = mode !== 'dictation' || !word.exampleMeaning;
+    translation.textContent = mode === 'dictation' ? word.exampleMeaning || '' : '';
 
     $('#quiz-typed').hidden = result.typed === null;
     $('#quiz-typed-text').textContent = result.typed ?? '';
 
     // Ejemplo: la frase y su traducción; en el dictado, la palabra (la frase ya es la respuesta)
     const example = $('#quiz-example');
-    const exampleFr = mode === 'dictation' ? word.fr : word.exampleFr;
-    const exampleEs = mode === 'dictation' ? word.es : word.exampleEs;
+    const exampleFr = mode === 'dictation' ? word.term : word.exampleTerm;
+    const exampleEs = mode === 'dictation' ? word.meaning : word.exampleMeaning;
     example.hidden = !exampleFr;
     $('#quiz-example-fr').textContent = exampleFr || '';
     $('#quiz-example-es').textContent = exampleEs || '';
@@ -287,8 +287,8 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
   // --- Resumen ---
   function failedItem({ word, mode, typed }) {
-    const questionText = { choice: word.fr, write: word.es, dictation: word.exampleFr }[mode];
-    const answerText = { choice: word.es, write: word.fr, dictation: word.exampleEs || word.fr }[mode];
+    const questionText = { choice: word.term, write: word.meaning, dictation: word.exampleTerm }[mode];
+    const answerText = { choice: word.meaning, write: word.term, dictation: word.exampleMeaning || word.term }[mode];
     const item = document.createElement('li');
     item.append(
       textEl('p', questionText, { className: 'quiz-failed-q', lang: mode === 'write' ? undefined : 'fr' }),
@@ -316,9 +316,9 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
   });
 
   // --- Voz ---
-  promptListen.addEventListener('click', () => session && speakFrench(currentWord().fr));
+  promptListen.addEventListener('click', () => session && speakFrench(currentWord().term));
   for (const button of voiceButtons.querySelectorAll('[data-rate]')) {
-    button.addEventListener('click', () => session && speakFrench(currentWord().exampleFr, RATES[button.dataset.rate]));
+    button.addEventListener('click', () => session && speakFrench(currentWord().exampleTerm, RATES[button.dataset.rate]));
   }
   $('#quiz-feedback-listen').addEventListener('click', () => {
     const result = session?.results.at(-1);

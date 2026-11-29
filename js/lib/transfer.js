@@ -2,7 +2,9 @@
 // La importación nunca cambia nada: solo lee el archivo y prepara un plan
 // (nuevas, duplicadas, inválidas) para que el usuario decida.
 import { parseCsv, toCsv, CsvError } from './csv.js';
-import { validateWord, upgradeWord, duplicateKey, sortWords, searchKey } from './words.js';
+import { validateWord, fromLegacyWord, toLegacyWord, sortWords, searchKey, wordsOfLang } from './words.js';
+// TEMPORAL: se quita en la Tarea 3
+import { french } from '../lang/fr.js';
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const CSV_COLUMNS = ['frances', 'espanol', 'ejemplo_frances', 'ejemplo_espanol', 'categoria', 'genero', 'revisar'];
@@ -14,17 +16,18 @@ const COLUMN_FIELD = {
 };
 const REQUIRED_COLUMNS = ['frances', 'espanol'];
 // Orden en que se muestran los motivos de una fila inválida
-const FIELD_ORDER = ['fr', 'es', 'exampleFr', 'exampleEs', 'category', 'gender', 'lang'];
+const FIELD_ORDER = ['term', 'meaning', 'exampleTerm', 'exampleMeaning', 'category', 'gender', 'lang'];
 // Celdas que una hoja de cálculo ejecutaría como fórmula
 const FORMULA_START = /^[=+\-@]/;
 
+// Los archivos siguen con los nombres de antes (fr, es, …): la palabra v3 se pasa a ese formato
 function pick(word) {
-  const full = upgradeWord(word); // lang y lemma siempre calculados
+  const full = { ...toLegacyWord(word), lang: 'fr', lemma: french.lemmaOf(word.term, word.fields) }; // siempre calculados
   return Object.fromEntries(EXPORT_FIELDS.map((field) => [field, full[field] ?? (field === 'gender' ? null : '')]));
 }
 
 export function exportJson(words, now) {
-  const data = { format: JSON_FORMAT, version: 2, exportedAt: now.toISOString(), words: sortWords(words).map(pick) };
+  const data = { format: JSON_FORMAT, version: 2, exportedAt: now.toISOString(), words: sortWords(words, french).map(pick) };
   return JSON.stringify(data, null, 2) + '\n';
 }
 
@@ -35,7 +38,7 @@ function guardCell(value) {
 }
 
 export function exportCsv(words) {
-  const rows = sortWords(words).map((w) => [
+  const rows = sortWords(words, french).map(toLegacyWord).map((w) => [
     w.fr, w.es, w.exampleFr, w.exampleEs, w.category, w.gender ?? '', w.needsReview ? 'si' : '',
   ].map(guardCell));
   return toCsv([CSV_COLUMNS, ...rows]);
@@ -144,21 +147,22 @@ function readCsv(text) {
   return { fatal: null, rows, ignoredColumns };
 }
 
-// Clasifica las filas leídas en nuevas, duplicadas (ya en la lista) e inválidas
+// Clasifica las filas leídas en nuevas, duplicadas (ya en la lista) e inválidas.
+// Las filas traen los nombres de antes (fr, es, …); el plan lleva palabras v3 en francés.
 export function planImport(rows, existingWords) {
-  const existingByKey = new Map(existingWords.map((w) => [duplicateKey(w.fr), w]));
+  const existingByKey = new Map(wordsOfLang(existingWords, 'fr').map((w) => [french.duplicateKey(w.term), w]));
   const firstRowByKey = new Map();
   const plan = { newWords: [], duplicates: [], invalid: [] };
 
   for (const { row, input, problems = [] } of rows) {
-    const { errors, word } = validateWord(input);
+    const { errors, word } = validateWord(fromLegacyWord(input), { language: french });
     const reasons = [...FIELD_ORDER.filter((f) => errors[f]).map((f) => errors[f]), ...problems];
     if (reasons.length > 0) {
       plan.invalid.push({ row, reasons });
       continue;
     }
 
-    const key = duplicateKey(word.fr);
+    const key = french.duplicateKey(word.term);
     if (firstRowByKey.has(key)) {
       plan.invalid.push({ row, reasons: [`Repite la fila ${firstRowByKey.get(key)}.`] });
       continue;

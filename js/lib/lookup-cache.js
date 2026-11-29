@@ -1,6 +1,10 @@
 // Caché local de consultas de palabras: la misma palabra en la misma frase no se pide dos veces.
 // Sin DOM. Nunca lanza: si no se puede leer o guardar, se trabaja sin caché.
-import { duplicateKey, normalizeText } from './words.js';
+import { normalizeText } from './words.js';
+
+// Clave de la palabra: sin mayúsculas ni espacios de más y con apóstrofo recto («Aujourd’hui» = «aujourd'hui»).
+// Es la misma clave de antes de la Etapa 18, así las consultas ya guardadas se siguen encontrando.
+const wordKey = (word) => normalizeText(word).replace(/[’‘ʼ]/g, "'").replace(/\s*'\s*/g, "'").toLowerCase();
 
 export const LOOKUP_CACHE_KEY = 'app-frances-lookups';
 const SCHEMA_VERSION = 1;
@@ -12,7 +16,7 @@ function isValidEntry(entry) {
 }
 
 export function createLookupCache(backend, { max = DEFAULT_MAX, now = () => Date.now() } = {}) {
-  const keyOf = (lang, word, sentence) => `${lang}|${duplicateKey(word)}|${normalizeText(sentence)}`;
+  const keyOf = (lang, word, sentence) => `${lang}|${wordKey(word)}|${normalizeText(sentence)}`;
 
   // Se lee del almacenamiento una sola vez; después se trabaja en memoria
   let memory = null;

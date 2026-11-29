@@ -5,7 +5,7 @@ import { newCard, review, cardIdOf } from '../js/lib/scheduler.js';
 
 const TODAY = '2026-11-23';
 const SETTINGS = { algorithm: 'sm2', direction: 'fr-es', newPerDay: 10 };
-const makeWords = (n) => Array.from({ length: n }, (_, i) => ({ id: `w${i + 1}`, fr: `mot ${i + 1}`, es: `palabra ${i + 1}` }));
+const makeWords = (n) => Array.from({ length: n }, (_, i) => ({ id: `w${i + 1}`, lang: 'fr', term: `mot ${i + 1}`, meaning: `palabra ${i + 1}` }));
 const at = (date, time = '10:00') => `${date}T${time}:00.000Z`;
 
 // Repasa la tarjeta de una palabra (la crea si es nueva) y la guarda en «cards»
@@ -148,7 +148,7 @@ test('Q9: con newPerDay = 0 no hay nuevas, pero sí vencidas', () => {
 test('Q10: editar el francés de una palabra conserva su tarjeta y su fecha', () => {
   const cards = {};
   answer(cards, 'w1', 'good', '2026-11-22', '10:00');
-  const edited = [{ id: 'w1', fr: 'la maison', es: 'la casa' }];
+  const edited = [{ id: 'w1', lang: 'fr', term: 'la maison', meaning: 'la casa' }];
   const queue = buildQueue({ words: edited, cards, settings: SETTINGS, today: TODAY });
   assert.deepEqual(queue, [{ cardId: 'w1:fr-es', wordId: 'w1', direction: 'fr-es', isNew: false }]);
   assert.equal(countDueOn({ words: edited, cards, settings: SETTINGS, date: TODAY }), 1);

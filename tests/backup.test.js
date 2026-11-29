@@ -7,7 +7,8 @@ import { createWordStore, StorageError, STORAGE_KEY } from '../js/lib/storage.js
 import { createStudyStore, STUDY_KEY } from '../js/lib/study-storage.js';
 import { newCard, review, cardIdOf } from '../js/lib/scheduler.js';
 import { buildQueue } from '../js/lib/queue.js';
-import { lemmaOf } from '../js/lib/words.js';
+import { lemmaOf } from '../js/lang/fr.js';
+import { languageRegistry } from '../js/lang/index.js';
 import { TEXTS_KEY, GENERATED_SOURCE } from '../js/lib/texts.js';
 import { BUILD_KEY, createBuildStore } from '../js/lib/build-storage.js';
 
@@ -38,13 +39,13 @@ const FFFD = String.fromCodePoint(0xFFFD);
 // Datos reales: palabras con acentos y <b>, 3 tarjetas (una fallada hoy), Estudiar + Quiz y ajustes cambiados
 async function sampleStores(backend = new MemoryStorage()) {
   let n = 0;
-  const wordStore = createWordStore(backend, { initialWords: [], makeId: () => `w${n += 1}`, now: () => NOW });
+  const wordStore = createWordStore(backend, { initialWords: [], languages: languageRegistry, makeId: () => `w${n += 1}`, now: () => NOW });
   const studyStore = createStudyStore(backend, { now: () => NOW });
   await wordStore.load();
   await studyStore.load();
-  for (const [fr, es] of [["l'élève", 'el alumno'], ['le cœur', 'el corazón'], ['<b>gras</b>', 'grasa & <i>aceite</i>'],
+  for (const [term, meaning] of [["l'élève", 'el alumno'], ['le cœur', 'el corazón'], ['<b>gras</b>', 'grasa & <i>aceite</i>'],
     ['bonjour', 'hola']]) {
-    await wordStore.saveWord({ fr, es, exampleFr: '', exampleEs: '', category: 'Prueba', gender: null, needsReview: true });
+    await wordStore.saveWord({ lang: 'fr', term, meaning, exampleTerm: '', exampleMeaning: '', category: 'Prueba', fields: { gender: null }, needsReview: true });
   }
   const answers = { w1: 'good', w2: 'again', w3: 'easy' };
   for (const [wordId, answer] of Object.entries(answers)) {
@@ -79,7 +80,7 @@ test('ciclo completo: guardar, borrar y restaurar deja todo idéntico (y la mism
   assert.equal(read.fatal, null);
   restoreBackup(backend, read.backup);
 
-  const wordStore = createWordStore(backend, { initialWords: [], now: () => NOW });
+  const wordStore = createWordStore(backend, { initialWords: [], languages: languageRegistry, now: () => NOW });
   const studyStore = createStudyStore(backend, { now: () => NOW });
   const words = await wordStore.load();
   const study = await studyStore.load();
@@ -175,12 +176,12 @@ test('una copia hecha por la app se restaura aunque el historial tenga respuesta
 
 test('una palabra con el carácter de reemplazo «\uFFFD» no impide guardar ni restaurar la copia', async () => {
   const original = await sampleStores();
-  await original.wordStore.saveWord({ fr: `le caf${FFFD}`, es: 'el café', exampleFr: '', exampleEs: '', category: '', gender: 'm', needsReview: false });
+  await original.wordStore.saveWord({ lang: 'fr', term: `le caf${FFFD}`, meaning: 'el café', exampleTerm: '', exampleMeaning: '', category: '', fields: { gender: 'm' }, needsReview: false });
   const read = readBackup(backupOf(original));
   assert.equal(read.fatal, null);
   const backend = new MemoryStorage();
   restoreBackup(backend, read.backup);
-  const wordStore = createWordStore(backend, { initialWords: [], now: () => NOW });
+  const wordStore = createWordStore(backend, { initialWords: [], languages: languageRegistry, now: () => NOW });
   await wordStore.load();
   assert.deepEqual(wordStore.getWords(), original.wordStore.getWords());
 });
@@ -223,8 +224,8 @@ test('nombre del archivo con la fecha local', () => {
 
 test('una copia grande se arma y se lee en menos de 1 s', () => {
   const words = Array.from({ length: 5000 }, (_, i) => ({
-    id: `w${i}`, fr: `mot ${i}`, es: `palabra ${i}`, exampleFr: '', exampleEs: '', category: '', gender: null,
-    needsReview: false, createdAt: AT, updatedAt: AT,
+    id: `w${i}`, lang: 'fr', term: `mot ${i}`, meaning: `palabra ${i}`, exampleTerm: '', exampleMeaning: '', category: '',
+    fields: { gender: null }, needsReview: false, lemma: `mot ${i}`, createdAt: AT, updatedAt: AT,
   }));
   const history = Array.from({ length: 20000 }, (_, i) => ({
     at: AT, date: TODAY, cardId: `w${i % 5000}:fr-es`, wordId: `w${i % 5000}`, direction: 'fr-es', answer: 'good', algorithm: 'sm2',
@@ -257,6 +258,16 @@ test('buildBackup escribe version 6 y palabras con lang y lemma', async () => {
   }
 });
 
+test('la copia v6 sigue guardando las palabras con los nombres de antes (fr, es, …)', async () => {
+  const data = JSON.parse(backupOf(await sampleStores()));
+  for (const word of data.words) {
+    for (const key of ['fr', 'es', 'exampleFr', 'exampleEs', 'gender']) assert.ok(key in word, key);
+    for (const key of ['term', 'meaning', 'exampleTerm', 'exampleMeaning', 'fields']) assert.equal(key in word, false, key);
+  }
+  assert.equal(data.words[0].fr, "l'élève");
+  assert.equal(data.words[0].es, 'el alumno');
+});
+
 test('readBackup lee una copia v1 y calcula lang y lemma', async () => {
   const data = await v1Backup();
   data.words[0].gender = 'm';
@@ -266,22 +277,22 @@ test('readBackup lee una copia v1 y calcula lang y lemma', async () => {
   assert.equal(read.backup.words[0].lemma, 'élève');
   for (const word of read.backup.words) {
     assert.equal(word.lang, 'fr');
-    assert.equal(word.lemma, lemmaOf(word.fr, word.gender));
+    assert.equal(word.lemma, lemmaOf(word.term, word.fields.gender));
   }
 });
 
-test('una copia v1 restaurada conserva las tarjetas enlazadas y se guarda como schema 2', async () => {
+test('una copia v1 restaurada conserva las tarjetas enlazadas y se guarda como schema 3', async () => {
   const data = await v1Backup();
   const read = readBackup(JSON.stringify(data));
   const backend = new MemoryStorage();
   restoreBackup(backend, read.backup);
-  assert.equal(JSON.parse(backend.getItem(STORAGE_KEY)).schemaVersion, 2);
-  const wordStore = createWordStore(backend, { initialWords: [], now: () => NOW });
+  assert.equal(JSON.parse(backend.getItem(STORAGE_KEY)).schemaVersion, 3);
+  const wordStore = createWordStore(backend, { initialWords: [], languages: languageRegistry, now: () => NOW });
   const studyStore = createStudyStore(backend, { now: () => NOW });
   await wordStore.load();
   await studyStore.load();
-  // La migración no se repite: no hay copia v1 extra
-  assert.deepEqual([...backend.data.keys()].filter((k) => k.startsWith(`${STORAGE_KEY}-v1`)), []);
+  // La migración no se repite: no hay copia v1 ni v2 extra
+  assert.deepEqual([...backend.data.keys()].filter((k) => k.startsWith(`${STORAGE_KEY}-v1`) || k.startsWith(`${STORAGE_KEY}-v2`)), []);
   const ids = new Set(wordStore.getWords().map((w) => w.id));
   const { cards } = studyStore.getState();
   assert.equal(Object.keys(cards).length, 3);

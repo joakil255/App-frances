@@ -119,16 +119,16 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
     const frenchFront = item.direction === 'fr-es';
     $('.study-lang', front).textContent = frenchFront ? 'Francés' : 'Español';
     const frontWord = $('.study-word', front);
-    frontWord.textContent = frenchFront ? word.fr : word.es;
+    frontWord.textContent = frenchFront ? word.term : word.meaning;
     if (frenchFront) frontWord.setAttribute('lang', 'fr');
     else frontWord.removeAttribute('lang');
     $('[data-listen]', front).hidden = !frenchFront;
 
-    $('.study-fr', back).textContent = word.fr;
-    $('.study-es', back).textContent = word.es;
-    $('.study-example', back).hidden = !word.exampleFr;
-    $('.study-example-fr', back).textContent = word.exampleFr || '';
-    $('.study-example-es', back).textContent = word.exampleEs || '';
+    $('.study-fr', back).textContent = word.term;
+    $('.study-es', back).textContent = word.meaning;
+    $('.study-example', back).hidden = !word.exampleTerm;
+    $('.study-example-fr', back).textContent = word.exampleTerm || '';
+    $('.study-example-es', back).textContent = word.exampleMeaning || '';
 
     front.hidden = false;
     back.hidden = true;
@@ -193,12 +193,12 @@ export function initStudy({ wordStore, studyStore, synth, now = () => new Date()
 
   function listen() {
     if (!session?.current) return;
-    playFrench({ synth, text: session.current.word.fr, rate: RATES.normal, notice });
+    playFrench({ synth, text: session.current.word.term, rate: RATES.normal, notice });
   }
   // Lee la frase de ejemplo: no gira la tarjeta ni califica, y playFrench corta el audio anterior
   function listenExample() {
-    if (!session?.current?.word.exampleFr) return;
-    playFrench({ synth, text: session.current.word.exampleFr, rate: RATES.normal, notice });
+    if (!session?.current?.word.exampleTerm) return;
+    playFrench({ synth, text: session.current.word.exampleTerm, rate: RATES.normal, notice });
   }
   // El francés se ve en el reverso siempre y en el anverso solo si la dirección es francés → español
   const frenchVisible = () => !back.hidden || session?.current?.item.direction === 'fr-es';

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createLookupCache, LOOKUP_CACHE_KEY } from '../js/lib/lookup-cache.js';
+import { duplicateKey } from '../js/lang/fr.js';
 
 class MemoryStorage {
   constructor(initial = {}) {
@@ -93,4 +94,12 @@ test('100 peek seguidos leen el almacenamiento una sola vez', () => {
   backend.reads = 0;
   for (let i = 0; i < 100; i += 1) assert.ok(other.peek('fr', 'a', 's'));
   assert.ok(backend.reads <= 1);
+});
+
+test('las consultas guardadas con la clave de antes se siguen encontrando', () => {
+  const key = `fr|${duplicateKey('Aujourd’hui')}|Il fait beau.`;
+  const raw = JSON.stringify({ schemaVersion: 1, entries: [{ key, usedAt: 1, result: result("aujourd'hui") }] });
+  const backend = new MemoryStorage({ [LOOKUP_CACHE_KEY]: raw });
+  const cache = createLookupCache(backend, { now: counter() });
+  assert.deepEqual(cache.peek('fr', "aujourd' hui", 'Il fait beau.'), result("aujourd'hui"));
 });
