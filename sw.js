@@ -13,7 +13,7 @@
 // IMPORTANTE: cada vez que cambie cualquier archivo de la app, sube
 // CACHE_VERSION (v1 → v2 → …). Si no, los teléfonos no se enteran del cambio.
 
-const CACHE_VERSION = 'v34';
+const CACHE_VERSION = 'v35';
 const CACHE_PREFIX = 'app-frances-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   'js/app.js',
   'js/lib/router.js',
   'js/lang/fr.js',
+  'js/lang/it.js',
   'js/lang/index.js',
   'js/lib/words.js',
   'js/lib/csv.js',

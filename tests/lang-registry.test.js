@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGES, getLanguage, languageRegistry } from '../js/lang/index.js';
 import { french } from '../js/lang/fr.js';
+import { italian } from '../js/lang/it.js';
 import { fake, registryWith } from './helpers/fake-language.js';
 
 const SHAPE = {
   code: 'string', name: 'string', htmlLang: 'string', voiceLang: 'string', collator: 'object', fieldKeys: 'object',
   normalizeTerm: 'function', cleanFields: 'function', validateFields: 'function', lemmaOf: 'function',
   duplicateKey: 'function', sortKey: 'function', searchTexts: 'function', checkAnswer: 'function', csv: 'object',
+  formFields: 'object', adjectiveFem: 'string',
 };
 
 for (const language of [...LANGUAGES, fake]) {
@@ -15,6 +17,18 @@ for (const language of [...LANGUAGES, fake]) {
     for (const [key, type] of Object.entries(SHAPE)) assert.equal(typeof language[key], type, key);
     assert.ok(language.collator instanceof Intl.Collator);
     assert.ok(Array.isArray(language.fieldKeys));
+    assert.ok(Array.isArray(language.formFields));
+    for (const field of language.formFields) {
+      for (const prop of ['key', 'label', 'kind']) assert.equal(typeof field[prop], 'string', `formFields.${prop}`);
+      assert.ok(language.fieldKeys.includes(field.key), field.key);
+    }
+    assert.ok(language.adjectiveFem.length > 0);
+    if (language.deck !== null) {
+      assert.equal(typeof language.deck.url, 'string');
+      assert.equal(typeof language.deck.name, 'string');
+    } else {
+      assert.equal(language.deck, null);
+    }
     for (const key of ['term', 'meaning', 'exampleTerm', 'exampleMeaning']) {
       assert.equal(typeof language.csv[key], 'string', `csv.${key}`);
     }
@@ -42,12 +56,13 @@ test('los códigos de idioma no se repiten', () => {
 
 test('getLanguage devuelve el idioma o null', () => {
   assert.equal(getLanguage('fr'), french);
+  assert.equal(getLanguage('it'), italian);
   assert.equal(getLanguage('xx'), null);
   assert.equal(getLanguage(undefined), null);
 });
 
 test('el registro lista los códigos', () => {
-  assert.deepEqual(languageRegistry.codes(), ['fr']);
+  assert.deepEqual(languageRegistry.codes(), ['fr', 'it']);
   assert.equal(languageRegistry.get('fr'), french);
 });
 
