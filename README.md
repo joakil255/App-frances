@@ -160,7 +160,7 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 - **Casilla «Exigir diéresis, ß y mayúsculas»:** si la marcas, esas faltas cuentan como error. Si no, cuentan como acierto, pero con el aviso.
 - **Mazo de alemán:** **Añadir 20 palabras A1-A2** en Palabras, con el resumen antes de confirmar. El archivo es `data/de-deck.json`.
 - **Voz del alemán:** al oír una palabra se usa la voz en alemán del teléfono, si la tiene.
-- **CSV en alemán:** columnas `aleman, espanol, ejemplo_aleman, ejemplo_espanol, genero, plural, categoria, revisar`; solo `aleman` y `espanol` son obligatorias. `genero`: `m`, `f`, `n`, `masculino`, `femenino`, `neutro` o vacío. `plural` es opcional; si lo escribes, debe empezar con «die» y una mayúscula (die Häuser).
+- **CSV en alemán:** columnas `aleman, espanol, ejemplo_aleman, ejemplo_espanol, categoria, genero, plural, revisar`; solo `aleman` y `espanol` son obligatorias. `genero`: `m`, `f`, `n`, `masculino`, `femenino`, `neutro` o vacío. `plural` es opcional; si lo escribes, debe empezar con «die» y una mayúscula (die Häuser).
 
 ## Estudiar
 

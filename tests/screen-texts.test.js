@@ -6,7 +6,7 @@ import { french } from '../js/lang/fr.js';
 import { italian } from '../js/lang/it.js';
 import { german } from '../js/lang/de.js';
 import { fake } from './helpers/fake-language.js';
-import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
+import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { quizTexts, feedbackTitle } from '../js/screens/quiz.js';
 
@@ -206,6 +206,11 @@ test('genderFilterOptions: francés e italiano como index.html; alemán agrega N
     FILTER_FR[0], FILTER_FR[1], FILTER_FR[2], { value: 'n', label: 'Neutro' }, FILTER_FR[3],
   ]);
   assert.deepEqual(genderFilterOptions({ formFields: [] }), []);
+});
+
+test('genderFilterValue: sin campo de género no filtra', () => {
+  assert.equal(genderFilterValue({ formFields: [] }, ''), 'all');
+  assert.equal(genderFilterValue(german, 'n'), 'n');
 });
 
 test('genderName: etiqueta en minúsculas; null es «sin género»; sin campo, null', () => {

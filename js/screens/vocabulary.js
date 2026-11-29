@@ -81,6 +81,9 @@ export function genderFilterOptions(language) {
   return [{ value: 'all', label: 'Todos' }, ...field.options.map(({ value, label }) => ({ value: value || 'none', label }))];
 }
 
+// Valor del filtro: sin campo de género el selector está oculto y no debe filtrar
+export const genderFilterValue = (language, value) => (hasGenderField(language) ? value : 'all');
+
 // Nombre del género en minúsculas («masculino»); null si el idioma no tiene género
 export function genderName(language, gender) {
   const field = genderField(language);
@@ -280,7 +283,7 @@ export function initVocabulary({ store, synth, language, languages, getInUse = (
 
   function render() {
     const all = wordsOfLang(store.getWords(), language.code);
-    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderSelect.value }, language);
+    const shown = filterWords(all, { query: search.value, category: categorySelect.value, gender: genderFilterValue(language, genderSelect.value) }, language);
     list.replaceChildren(...shown.map(wordRow));
     count.textContent = `${shown.length} de ${plural(all.length, 'palabra', 'palabras')}`;
     const noWords = all.length === 0;
