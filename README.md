@@ -126,7 +126,7 @@ Las palabras se guardan **solo en este navegador** (`localStorage`). Si borras l
 
 ### Cómo se guardan los datos
 
-- **Palabras** (clave `app-frances`, esquema 3): cada palabra tiene `term`, `meaning`, `exampleTerm`, `exampleMeaning`, `fields` (los datos propios del idioma, como categoría o género en francés), `lang` (el idioma) y `lemma` (la forma base, para detectar repetidas). Los datos de versiones anteriores se convierten solos al abrir la app.
+- **Palabras** (clave `app-frances`, esquema 3): cada palabra tiene `term`, `meaning`, `exampleTerm`, `exampleMeaning`, `category`, `fields` (los datos propios del idioma; en francés, el género), `lang` (el idioma) y `lemma` (la forma base, para detectar repetidas). Los datos de versiones anteriores se convierten solos al abrir la app.
 - **Estudio** (clave `app-frances-study`, sigue en la versión 1): la dirección se guarda como `fr-es` o `es-fr`. Significan «del idioma al español» y «del español al idioma». Se mantiene así para que una pestaña con la versión anterior siga funcionando.
 - **Idioma activo** (clave `app-frances-lang`): solo el código del idioma que estudias en este teléfono. No entra en la copia de seguridad.
 

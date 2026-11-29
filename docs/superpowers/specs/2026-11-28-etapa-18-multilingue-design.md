@@ -119,7 +119,9 @@ Esta etapa entrega la **capa 1** para los tres idiomas y deja el código separad
 - El `id` sigue siendo `idPalabra:dirección`. La dirección es `fr-es` / `es-fr` (como hoy), `it-es`, `de-es`, `zh-es` o su inversa.
 - **Las tarjetas francesas no cambian.**
 
-**Ajustes del estudio (esquema 2)**
+> **Nota 29/11/2026 (R4, sustituye al esquema 2 de este apartado):** el documento de estudio que se guarda **sigue en `schemaVersion` 1**, sin copia v1. `direction` se guarda como `'fr-es'` (= "del idioma al español") o `'es-fr'` (= "del español al idioma"); los valores genéricos solo existen en memoria. Motivo: una pestaña con la versión anterior de la app vería un valor nuevo como dato dañado y reiniciaría todo el progreso de estudio. Las entregas 2 a 4 no deben terminar esta migración.
+
+**Ajustes del estudio (esquema 2)** _(reemplazado por la nota anterior)_
 - `direction` pasa de `fr-es` / `es-fr` a un valor genérico: "del idioma al español" o "del español al idioma". La migración convierte `fr-es` y `es-fr`.
 - **Mi propuesta:**
   - `direction`, `algorithm` y `requireAccents` son comunes a todos los idiomas;
@@ -142,7 +144,7 @@ Esta etapa entrega la **capa 1** para los tres idiomas y deja el código separad
    - antes se guarda una copia intacta de la v2 en una clave aparte, como ya se hizo de la v1 a la v2;
    - después se renombran los campos y `gender` entra en `fields`;
    - si falla el guardado, la app sigue con los datos migrados solo en memoria y avisa, igual que hoy.
-2. **Ajustes del estudio, de la versión 1 a la 2:** con la misma regla de copia previa.
+2. **Ajustes del estudio, de la versión 1 a la 2:** con la misma regla de copia previa. _(Reemplazado por la nota 29/11/2026 de §5.2: el esquema se queda en 1 y no hay migración.)_
 3. **Copia de seguridad, versión 7:** incluye todos los idiomas.
    - se siguen leyendo las versiones 1 a 6: sus palabras se toman como francés y se convierten;
    - una app vieja que reciba una v7 muestra el aviso que ya existe: "La copia es de una versión más nueva de la app".
@@ -285,6 +287,14 @@ Cada entrega tiene su rama desde `main` actualizado, su PR y su informe de cierr
 | 2 | `etapa-18-italiano` | `it.js`, selector de idioma, formularios por idioma, Progreso por idioma, voz `it-IT`, mazo piloto para revisar | 1 sesión, más la revisión del mazo |
 | 3 | `etapa-18-aleman` | `de.js` (mayúsculas, diéresis, ß, `der/die/das`, plural), voz `de-DE`, mazo piloto | 1 a 1,5 sesiones, más la revisión |
 | 4 | `etapa-18-chino` | `zh.js` (pinyin con números a marcas, tonos, sin espacios), ejercicios propios, voz `zh-CN`, pregunta del primer uso, mazo piloto | 2 a 3 sesiones, más la revisión de la pareja |
+
+> **Nota 29/11/2026 (pendiente para la entrega 2):** la entrega 1 dejó fijo para francés lo siguiente, y la entrega 2 debe conectarlo al idioma activo:
+> - el quiz usa `checkAnswer` del núcleo en vez de `language.checkAnswer`;
+> - los atributos `lang="fr"` en screens/index.html;
+> - las etiquetas "Francés" de la dirección y los mapas de los radios en study.js (y los mapas de codificación guardada en study-storage.js);
+> - `playFrench`, `speakFrench`, `pickFrenchVoice` y el texto "noVoice";
+> - un mensaje fatal claro para un vocabulario JSON con `version > 3`;
+> - una prueba de un CSV que traiga las columnas propias de dos idiomas.
 
 - **Una sesión es una conversación de trabajo de unas 2 a 3 horas**, con plan, pruebas, revisión e informe. Son estimaciones gruesas, no verificadas.
 - **El tiempo de revisión del contenido es de ustedes:** media hora a una hora por mazo.
