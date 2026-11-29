@@ -31,6 +31,7 @@ import { loadLessons } from './lib/lessons.js';
 import { textsLoadNotice, buildLoadNotice } from './lib/messages.js';
 import { languagesInUse } from './lib/in-use.js';
 import { initLanguagePicker } from './screens/language-picker.js';
+import { frenchOnlyRoute, renderFrenchOnly } from './screens/french-only.js';
 
 const APP_NAME = 'App de francés';
 let currentId = null;
@@ -51,12 +52,36 @@ let redirectedOnLoad = false; // una lección desconocida en la primera carga re
 let inUse = null;
 const getInUse = () => inUse;
 
+// localStorage puede no existir o estar bloqueado (p. ej. algunos modos privados):
+// en ese caso cada lectura o escritura falla y la pantalla lo avisa.
+function localStorageOrBlocked() {
+  try {
+    return window.localStorage;
+  } catch {
+    const blocked = () => {
+      throw new Error('localStorage bloqueado');
+    };
+    return { getItem: blocked, setItem: blocked, removeItem: blocked };
+  }
+}
+
+// Un solo almacenamiento para los almacenes y para restaurar la copia
+const backend = localStorageOrBlocked();
+// Idioma que se estudia en este teléfono (se elige en Progreso › Datos y copia › Ajustes)
+const langPrefs = createLangPrefs(backend, { codes: languageRegistry.codes(), fallback: 'fr' });
+const language = getLanguage(langPrefs.load());
+// ¿La pantalla es solo de francés y el idioma activo es otro? Entonces se muestra la nota compartida
+const isBlocked = (id) => frenchOnlyRoute(id, language.code);
+
 // Muestra una pantalla, oculta las demás y marca su enlace como activo
 function showScreen(id, moveFocus) {
+  const blocked = isBlocked(id);
   for (const screen of SCREENS) {
     const section = document.getElementById(`screen-${screen.id}`);
-    section.hidden = screen.id !== id;
+    section.hidden = blocked || screen.id !== id;
   }
+  const frenchOnly = document.getElementById('screen-french-only');
+  frenchOnly.hidden = !blocked;
 
   for (const link of document.querySelectorAll('.nav-link')) {
     const linkId = resolveRoute(link.getAttribute('href'));
@@ -65,13 +90,24 @@ function showScreen(id, moveFocus) {
     else link.removeAttribute('aria-current');
   }
 
-  const { title } = SCREENS.find((s) => s.id === id);
+  const { title, parent } = SCREENS.find((s) => s.id === id);
   document.title = `${title} · ${APP_NAME}`;
+  if (blocked) {
+    const back = SCREENS.find((s) => s.id === parent);
+    renderFrenchOnly(frenchOnly, { title, backHref: `#/${back.path}`, backLabel: back.title });
+  }
 
   // El foco va al título para que el lector de pantalla anuncie dónde estás
-  if (moveFocus) document.querySelector(`#screen-${id} h1`).focus();
+  if (moveFocus) document.querySelector(blocked ? '#screen-french-only h1' : `#screen-${id} h1`).focus();
   const previousId = currentId;
   currentId = id;
+  // Una pantalla bloqueada no arranca nada (ni voz, ni lector, ni lección); solo se apaga lo anterior
+  if (blocked) {
+    if (previousId === 'chat') onChatHidden();
+    else if (previousId === 'reader') onReaderHidden();
+    else if (previousId === 'build') onBuildHidden();
+    return;
+  }
   if (id === 'chat') onChatShown();
   else if (previousId === 'chat') onChatHidden();
   if (id === 'reader') onReaderShown(moveFocus);
@@ -103,6 +139,7 @@ function handleRoute(isFirstLoad) {
   redirectedOnLoad = false;
   if (id !== currentId) showScreen(id, moveFocus);
   // De la biblioteca a una historia (o de una historia a otra) la pantalla sigue siendo Leer
+  else if (isBlocked(id)) return;
   else if (id === 'reader' && paramChanged) onReaderShown(true);
   // De una lección a otra (o al repaso) la pantalla sigue siendo Construir
   else if (id === 'build' && paramChanged) onBuildShown(true);
@@ -111,25 +148,7 @@ function handleRoute(isFirstLoad) {
 window.addEventListener('hashchange', () => handleRoute(false));
 handleRoute(true);
 
-// localStorage puede no existir o estar bloqueado (p. ej. algunos modos privados):
-// en ese caso cada lectura o escritura falla y la pantalla lo avisa.
-function localStorageOrBlocked() {
-  try {
-    return window.localStorage;
-  } catch {
-    const blocked = () => {
-      throw new Error('localStorage bloqueado');
-    };
-    return { getItem: blocked, setItem: blocked, removeItem: blocked };
-  }
-}
-
-// Un solo almacenamiento para los almacenes y para restaurar la copia
-const backend = localStorageOrBlocked();
 const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS, languages: languageRegistry });
-// Idioma que se estudia en este teléfono (se elige en Progreso › Datos y copia › Ajustes)
-const langPrefs = createLangPrefs(backend, { codes: languageRegistry.codes(), fallback: 'fr' });
-const language = getLanguage(langPrefs.load());
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 
 const studyStore = createStudyStore(backend);
@@ -248,7 +267,7 @@ onChatHidden = () => voice.stop();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') voice.stop();
 });
-if (currentId === 'chat') onChatShown();
+if (currentId === 'chat' && !isBlocked('chat')) onChatShown();
 
 // Leer: biblioteca y lector (las historias ya están en memoria tras textStore.load())
 let reader = null;
@@ -267,12 +286,12 @@ textsLoaded.then((loaded) => {
   });
   onReaderShown = (moveFocus) => reader.onShow(routeParam(location.hash), moveFocus);
   onReaderHidden = () => reader.onHide();
-  if (currentId === 'reader') onReaderShown(false);
+  if (currentId === 'reader' && !isBlocked('reader')) onReaderShown(false);
   // Si otra pestaña cambia las historias, se vuelven a leer y Leer se redibuja
   // (una historia borrada allá te devuelve a la biblioteca)
   textStore.watchExternalChanges(window, () => {
     practice?.refresh();
-    if (currentId === 'reader') onReaderShown(false);
+    if (currentId === 'reader' && !isBlocked('reader')) onReaderShown(false);
   });
 });
 
@@ -296,7 +315,7 @@ Promise.all([lessonsLoaded, buildLoaded]).then(([lessons, loaded]) => {
     if (!moveFocus && location.hash !== before) redirectedOnLoad = true;
   };
   onBuildHidden = () => build.onHide();
-  if (currentId === 'build') onBuildShown(false);
+  if (currentId === 'build' && !isBlocked('build')) onBuildShown(false);
 });
 // Si otra pestaña cambia el progreso, las frases, el estudio o las palabras, Aprende se actualiza
 buildStore.watchExternalChanges(window, () => {

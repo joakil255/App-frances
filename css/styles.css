@@ -292,6 +292,9 @@ main {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+/* Ficha que por ahora no se puede abrir: borde discontinuo y texto aparte del color */
+.practice-tile-off { border-style: dashed; border-bottom-width: 2px; color: var(--text-planned); }
+.practice-tile-off .practice-count { color: inherit; }
 #screen-practice h2 { margin: 0 0 var(--space-2); font: 700 1.25rem/1.2 var(--font-sign); } /* títulos de grupo en la letra de los carteles */
 #screen-practice .plaque + h2 { margin-top: var(--space-5); }
 .practice-name { display: block; font: 700 1.25rem/1.2 var(--font-sign); }
@@ -839,6 +842,9 @@ main {
   text-align: center;
   font-family: var(--font-sign);
 }
+.dayline li[hidden] { display: none; }
+.dayline-single { grid-template-columns: 1fr; } /* una sola estación: sin vía */
+.dayline-single::before { display: none; }
 .dayline .stop {
   display: grid;
   place-items: center;

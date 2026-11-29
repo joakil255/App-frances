@@ -4,6 +4,7 @@ import { wordsOfLang } from '../lib/words.js';
 import { buildQueue } from '../lib/queue.js';
 import { localDate } from '../lib/dates.js';
 import { practiceCounts } from '../lib/practice.js';
+import { FRENCH_ONLY_NOTE } from './french-only.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -11,6 +12,18 @@ export function initPractice({ wordStore, studyStore, textStore, language, now =
   const words = $('#practice-words');
   const study = $('#practice-study');
   const reader = $('#practice-reader');
+  const chat = $('#practice-chat');
+
+  // Con otro idioma, Leer y Conversar no se pueden abrir: sin enlace, con borde discontinuo y la nota escrita
+  if (language.code !== 'fr') {
+    for (const count of [reader, chat]) {
+      const tile = count.closest('a');
+      tile.removeAttribute('href');
+      tile.setAttribute('aria-disabled', 'true');
+      tile.classList.add('practice-tile-off');
+      count.textContent = FRENCH_ONLY_NOTE;
+    }
+  }
 
   function refresh() {
     const all = wordsOfLang(wordStore.getWords(), language.code);
@@ -24,7 +37,7 @@ export function initPractice({ wordStore, studyStore, textStore, language, now =
     });
     words.textContent = counts.words;
     study.textContent = counts.study;
-    reader.textContent = counts.reader;
+    if (language.code === 'fr') reader.textContent = counts.reader;
   }
 
   return { refresh };

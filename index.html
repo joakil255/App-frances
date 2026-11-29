@@ -39,6 +39,9 @@
         <!-- Aviso si las lecciones no se pudieron cargar (se rellena con textContent) -->
         <div id="learn-notice" class="notice" role="alert" hidden></div>
 
+        <!-- Nota con otro idioma activo: lecciones y frases solo existen en francés -->
+        <p class="notice" id="learn-french-note" hidden>Las lecciones y las frases, por ahora, solo en francés.</p>
+
         <!-- Lecciones: un carrusel por nivel; las planificadas no son enlaces. Ocultas hasta que refresh() las rellena -->
         <h2 class="learn-title" hidden>Lecciones</h2>
         <h3 id="learn-level-a1" class="learn-level" hidden>A1</h3>
@@ -636,6 +639,13 @@
             <ul id="build-sources" class="build-sources"></ul>
           </div>
         </article>
+      </section>
+
+      <!-- Pantalla solo de francés (Construir, Leer, Conversar) cuando el idioma activo es otro: js/screens/french-only.js -->
+      <section id="screen-french-only" class="screen" hidden>
+        <p class="back-link"><a class="text-link" id="french-only-back" href="#/aprende"><span aria-hidden="true">‹</span> <span id="french-only-back-label">Aprende</span></a></p>
+        <h1 class="plaque" tabindex="-1"><span class="line-dot" aria-hidden="true"></span><span id="french-only-title"></span></h1>
+        <p class="notice" id="french-only-note">Por ahora, solo en francés.</p>
       </section>
     </main>
     <nav aria-label="Principal" class="nav">

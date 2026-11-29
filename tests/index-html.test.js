@@ -771,3 +771,15 @@ test('todos los id de index.html son únicos', () => {
   const repeated = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   assert.deepEqual(repeated, []);
 });
+
+test('screen-french-only tiene título enfocable, la nota y el enlace de vuelta', () => {
+  const section = sectionOf('french-only');
+  assert.match(section, /<section id="screen-french-only" class="screen" hidden>/);
+  assert.match(section, /<h1 class="plaque" tabindex="-1">[\s\S]*<span id="french-only-title"><\/span><\/h1>/);
+  assert.match(section, /<p class="notice" id="french-only-note">Por ahora, solo en francés\.<\/p>/);
+  assert.match(section, /<p class="back-link"><a class="text-link" id="french-only-back" href="#\/aprende"><span aria-hidden="true">‹<\/span> <span id="french-only-back-label">Aprende<\/span><\/a><\/p>/);
+});
+
+test('Aprende tiene la nota de lo que es solo de francés, oculta', () => {
+  assert.match(html, /<p class="notice" id="learn-french-note" hidden>Las lecciones y las frases, por ahora, solo en francés\.<\/p>/);
+});

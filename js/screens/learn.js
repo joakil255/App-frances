@@ -57,8 +57,11 @@ export function initLearn({ wordStore, studyStore, buildStore, getLessons, langu
   const action = $('#today-action');
   const followUp = $('#today-next');
   const more = $('#today-more');
+  const dayline = $('#screen-learn .dayline');
   const stations = [...document.querySelectorAll('#screen-learn [data-station]')];
   const lessonsTitle = $('#screen-learn .learn-title');
+  const frenchNote = $('#learn-french-note');
+  const frenchOnly = language.code === 'fr'; // con otro idioma no hay lecciones ni frases
   let renderedDay = null; // día del último dibujo
 
   function renderToday(lessons, today) {
@@ -74,10 +77,15 @@ export function initLearn({ wordStore, studyStore, buildStore, getLessons, langu
       sentencesDue: countDueToday({ cards: build.cards, lessons: entries, algorithm: settings.algorithm, today }),
       lesson: next ? { id: next.id, number: lessonNumber(entries, next.id), title: next.lesson.title } : null,
       lessonsReady: lessons !== null,
+      frenchExtras: frenchOnly,
+      languageName: language.name,
     });
     main.textContent = plan.title;
-    plan.stations.forEach((station, i) => {
-      const item = stations[i];
+    dayline.classList.toggle('dayline-single', plan.stations.length === 1);
+    stations.forEach((item, i) => {
+      const station = plan.stations[i];
+      item.hidden = !station; // el plan sin francés solo tiene la estación de palabras
+      if (!station) return;
       item.dataset.state = station.state;
       if (station.state === 'current') item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
@@ -129,6 +137,14 @@ export function initLearn({ wordStore, studyStore, buildStore, getLessons, langu
   }
 
   function refresh() {
+    // Otro idioma: sin lecciones ni aviso de lecciones, solo la nota
+    if (!frenchOnly) {
+      renderedDay = localDate(now());
+      renderToday(null, renderedDay);
+      frenchNote.hidden = false;
+      notice.hidden = true;
+      return;
+    }
     const lessons = getLessons();
     renderedDay = localDate(now());
     renderToday(lessons, renderedDay);
