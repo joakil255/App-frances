@@ -85,7 +85,7 @@ export const chinese = {
     { key: 'examplePinyin', label: 'Pinyin del ejemplo', kind: 'text', placement: 'example' },
   ],
   adjectiveFem: 'china',
-  deck: null,
+  deck: { url: 'data/zh-deck.json', name: '20 palabras HSK 1' },
   formHints: { accent: 'el tono' },
   exactLabel: 'Exigir tonos',
   exactHelp: 'Si no los exiges, «ni hao» por «nǐ hǎo» cuenta como acierto, con un aviso.',

@@ -17,7 +17,7 @@ test('metadatos y contrato del chino', () => {
   assert.equal(chinese.htmlLang, 'zh-Hans');
   assert.equal(chinese.voiceLang, 'zh-CN');
   assert.equal(chinese.adjectiveFem, 'china');
-  assert.equal(chinese.deck, null);
+  assert.deepEqual(chinese.deck, { url: 'data/zh-deck.json', name: '20 palabras HSK 1' });
   assert.deepEqual(chinese.fieldKeys, ['pinyin', 'examplePinyin']);
   const collator = chinese.collator.resolvedOptions();
   assert.equal(collator.locale.split('-')[0], 'es');

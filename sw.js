@@ -89,6 +89,7 @@ const PRECACHE_URLS = [
   'data/a1-deck.json',
   'data/it-deck.json',
   'data/de-deck.json',
+  'data/zh-deck.json',
   'data/lessons/fr/index.json',
   'data/lessons/fr/fr-a1-01.json',
   'data/lessons/fr/fr-a1-02.json',

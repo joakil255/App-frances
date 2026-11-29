@@ -1,10 +1,10 @@
 # Mazo piloto de chino: 20 palabras HSK 1
 
-**Estado: Pendiente de revisión.** Nada de este contenido está validado todavía.
+**Estado: Aprobado el 2026-11-29**, con todas las filas REVISAR conservadas tal como están escritas.
 
-Antes de aprobar, revisen cada pinyin y su tono en un diccionario, por ejemplo Pleco: busquen los caracteres y comparen sílaba por sílaba (la letra, la marca del tono y si la sílaba va sin marca). Hay que hacerlo porque ninguno de los dos habla chino con fluidez, y un tono mal aprendido cuesta mucho más corregirlo después que aprender una palabra que falta.
+Antes de aprobar se revisó cada pinyin y su tono en un diccionario, por ejemplo Pleco, comparando sílaba por sílaba (la letra, la marca del tono y si la sílaba va sin marca). Se hizo porque ninguno de los dos habla chino con fluidez, y un tono mal aprendido cuesta mucho más corregirlo después que aprender una palabra que falta.
 
-Este documento propone el mazo inicial de chino (mandarín de China continental, caracteres simplificados). Al aprobarlo, se convertirá en el archivo `data/zh-deck.json`: en Palabras, con el chino como idioma activo, aparecerá el botón «Añadir 20 palabras HSK 1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
+Este documento es el mazo inicial de chino (mandarín de China continental, caracteres simplificados). Al aprobarlo, se convirtió en el archivo `data/zh-deck.json`: en Palabras, con el chino como idioma activo, aparece el botón «Añadir 20 palabras HSK 1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
 
 Todas las palabras son de HSK 1 (la lista clásica de 150 palabras); «你好» se arma con «你» (tú) y «好» (bien), que están en esa lista. Los ejemplos usan sobre todo palabras de HSK 1, más algunas muy comunes como «给» (dar) y «好吃» (rico), y el nombre «智利» (Chile).
 
@@ -77,7 +77,7 @@ Cómo leer las tablas:
 
 ## Notas para la revisión
 
-Entradas marcadas con REVISAR, con el motivo de la duda.
+Entradas marcadas con REVISAR, con el motivo de la duda. Decisión del 2026-11-29: se aprobaron todas tal como están escritas y no se cambió ninguna.
 
 | Caracteres | Motivo |
 |---|---|
