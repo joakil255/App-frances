@@ -4,7 +4,8 @@ import { lookupUrl, sendLookup, resolveLookup, findInVocabulary, wordFromLookup,
 import { chatMessage, storageMessage } from '../lib/messages.js';
 import { StorageError } from '../lib/storage.js';
 import { RATES } from '../lib/speech.js';
-import { playFrench } from './voice.js';
+import { playWord } from './voice.js';
+import { french } from '../lang/fr.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const LANG = 'fr';
@@ -168,7 +169,7 @@ export function initWordCard({ wordStore, cache, fetch, isOnline, hostname, getC
     if (event.target === dialog || event.target.closest('[data-action="close"]')) dialog.close();
     else if (event.target.closest('[data-action="listen"]') && current) {
       beforeSpeak();
-      playFrench({ synth, text: current.result.baseWithArticle, rate: RATES.normal, notice });
+      playWord({ synth, text: current.result.baseWithArticle, rate: RATES.normal, notice, language: french });
     } else if (event.target.closest('[data-action="save"]')) save();
   });
   dialog.addEventListener('close', () => {

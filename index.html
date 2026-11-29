@@ -110,7 +110,7 @@
         <p id="vocab-empty" class="empty" hidden></p>
         <div id="vocab-start" class="vocab-start" hidden>
           <p class="vocab-start-title">Todavía no tienes palabras.</p>
-          <p>Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.</p>
+          <p class="vocab-start-deck-text">Empieza con 100 palabras frecuentes de nivel A1 o añade las tuyas.</p>
           <div class="study-actions">
             <button type="button" class="button button-primary" id="vocab-start-deck">Añadir 100 palabras A1</button>
             <button type="button" class="button button-secondary" id="vocab-start-add">Añadir palabra</button>
@@ -682,15 +682,7 @@
         <input type="text" id="form-es" name="es" autocomplete="off" aria-describedby="error-es">
         <p class="field-error" id="error-es" hidden></p>
       </div>
-      <fieldset class="field gender-field" aria-describedby="error-gender">
-        <legend>Género</legend>
-        <div class="segmented">
-          <input type="radio" name="gender" value="m" id="form-gender-m"><label for="form-gender-m">Masculino</label>
-          <input type="radio" name="gender" value="f" id="form-gender-f"><label for="form-gender-f">Femenino</label>
-          <input type="radio" name="gender" value="" id="form-gender-none"><label for="form-gender-none">Sin género</label>
-        </div>
-        <p class="field-error" id="error-gender" hidden></p>
-      </fieldset>
+      <div id="form-lang-fields"></div>
       <div class="field">
         <label for="form-category">Categoría (opcional)</label>
         <input type="text" id="form-category" name="category" list="category-options" autocomplete="off" aria-describedby="error-category">
@@ -888,8 +880,8 @@
       <fieldset class="field">
         <legend>Dirección</legend>
         <div class="segmented">
-          <input type="radio" name="direction" value="fr-es" id="settings-direction-fr-es"><label for="settings-direction-fr-es">Francés → español</label>
-          <input type="radio" name="direction" value="es-fr" id="settings-direction-es-fr"><label for="settings-direction-es-fr">Español → francés</label>
+          <input type="radio" name="direction" value="to-es" id="settings-direction-to-es"><label for="settings-direction-to-es"></label>
+          <input type="radio" name="direction" value="from-es" id="settings-direction-from-es"><label for="settings-direction-from-es"></label>
         </div>
       </fieldset>
       <fieldset class="field">

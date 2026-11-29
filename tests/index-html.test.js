@@ -88,14 +88,15 @@ test('existen las ventanas de la pantalla Vocabulario', () => {
   }
 });
 
-test('el formulario tiene campos con etiqueta y el género como tres opciones', () => {
+test('el formulario tiene campos con etiqueta y un contenedor para los campos propios del idioma', () => {
   const form = dialogOf('word-form');
   for (const id of ['form-fr', 'form-es', 'form-category', 'form-example-fr', 'form-example-es']) {
     assert.match(form, new RegExp(`id="${id}"`), `falta ${id}`);
     assert.ok(hasLabelFor(id), `falta label de ${id}`);
   }
-  assert.match(form, /<fieldset[\s\S]*<legend>Género<\/legend>/);
-  for (const value of ['m', 'f', '']) assert.match(form, new RegExp(`type="radio" name="gender" value="${value}"`));
+  // Etapa 18: el género (o los campos del idioma) se dibuja desde formFields, donde estaba el grupo de género
+  assert.match(form, /id="error-es" hidden><\/p>\s*<\/div>\s*<div id="form-lang-fields"><\/div>\s*<div class="field">\s*<label for="form-category">/);
+  assert.ok(!form.includes('name="gender"'), 'el género ya no va fijo en el HTML');
   assert.match(form, /<datalist id="category-options">/);
 });
 
@@ -161,11 +162,15 @@ test('la ventana de ajustes del estudio tiene dirección, algoritmo y nuevas por
   assert.ok(dialog !== undefined, 'falta <dialog id="study-settings">');
   assert.match(dialog, /<fieldset[\s\S]*?<legend>Dirección<\/legend>/);
   assert.match(dialog, /<fieldset[\s\S]*?<legend>Algoritmo<\/legend>/);
-  for (const value of ['fr-es', 'es-fr']) assert.match(dialog, new RegExp(`type="radio" name="direction" value="${value}"`));
+  // Etapa 18: valores genéricos; el texto de las etiquetas lo pone el JS con el nombre del idioma
+  for (const value of ['to-es', 'from-es']) {
+    assert.match(dialog, new RegExp(`<input type="radio" name="direction" value="${value}" id="settings-direction-${value}"><label for="settings-direction-${value}"></label>`));
+  }
+  assert.ok(!dialog.includes('value="fr-es"') && !dialog.includes('value="es-fr"'));
   for (const value of ['sm2', 'leitner']) assert.match(dialog, new RegExp(`type="radio" name="algorithm" value="${value}"`));
   assert.match(dialog, /<input type="number" id="settings-new-per-day"[^>]*min="0" max="100"/);
   assert.ok(hasLabelFor('settings-new-per-day'), 'falta label de settings-new-per-day');
-  for (const id of ['settings-direction-fr-es', 'settings-direction-es-fr', 'settings-algorithm-sm2', 'settings-algorithm-leitner']) {
+  for (const id of ['settings-algorithm-sm2', 'settings-algorithm-leitner']) {
     assert.ok(hasLabelFor(id), `falta label de ${id}`);
   }
   assert.ok(elementById(html, 'p', 'settings-error-new-per-day') !== undefined, 'falta el error de nuevas por día');

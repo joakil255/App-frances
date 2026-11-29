@@ -7,13 +7,26 @@ import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
 import { RATES } from '../lib/speech.js';
 import { localDate } from '../lib/dates.js';
-import { checkAnswer } from '../lib/answer-check.js';
 import { MODES, modeStatus, pickQuizWords, buildChoiceOptions, expectedAnswer, summarizeQuiz } from '../lib/quiz.js';
-import { playFrench, hasFrenchVoice } from './voice.js';
+import { playWord, hasVoice } from './voice.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
-const ANSWER_LABELS = { write: 'Escribe en francés (con artículo)', dictation: 'Escribe lo que oyes' };
-const PROMPT_LABELS = { choice: 'Francés', write: 'Español', dictation: 'Dictado' };
+
+// Textos del quiz que nombran el idioma (con francés, los mismos de index.html)
+export function quizTexts({ name }) {
+  const lower = name.toLowerCase();
+  return {
+    prompt: { choice: name, write: 'Español', dictation: 'Dictado' },
+    answer: { write: `Escribe en ${lower} (con artículo)`, dictation: 'Escribe lo que oyes' },
+    modes: {
+      choice: `Ves una palabra en ${lower} y eliges su traducción.`,
+      writeName: `Escribir en ${lower}`,
+      write: `Ves la palabra en español y la escribes en ${lower}, con su artículo.`,
+      dictation: `Oyes una frase en ${lower} y la escribes.`,
+    },
+    listen: `Oír en ${lower}`,
+  };
+}
 
 // Título de la respuesta: el símbolo es decoración; el texto dice el resultado
 function feedbackTitle({ correct, accentOnly }) {
@@ -47,10 +60,21 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   const input = $('#quiz-answer');
   const inputError = $('#quiz-answer-error');
   const feedback = $('#quiz-feedback');
+  const texts = quizTexts(language);
+  const { htmlLang } = language;
+
+  // Textos y lang del idioma activo
+  const modeButton = (mode) => $(`[data-mode="${mode}"]`, start);
+  $('.quiz-mode-text', modeButton('choice')).textContent = texts.modes.choice;
+  $('.quiz-mode-name', modeButton('write')).textContent = texts.modes.writeName;
+  $('.quiz-mode-text', modeButton('write')).textContent = texts.modes.write;
+  $('.quiz-mode-text', modeButton('dictation')).textContent = texts.modes.dictation;
+  for (const button of [promptListen, $('#quiz-feedback-listen')]) button.setAttribute('aria-label', texts.listen);
+  for (const node of question.querySelectorAll('[lang]')) node.setAttribute('lang', htmlLang);
 
   // null fuera de un quiz; si no: { mode, words, index, results, requireAccents, options, answered }
   let session = null;
-  let hasVoice = null; // null = comprobando
+  let voiceReady = null; // null = comprobando
   let saving = false;
 
   // --- Avisos ---
@@ -84,7 +108,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     for (const child of start.children) {
       if (child.id !== 'quiz-empty' && child.id !== 'quiz-empty-actions') child.hidden = noWords;
     }
-    const status = modeStatus({ words: myWords(), hasVoice });
+    const status = modeStatus({ words: myWords(), hasVoice: voiceReady, voiceAdjective: language.adjectiveFem });
     for (const mode of MODES) {
       const button = $(`[data-mode="${mode}"]`, start);
       const reason = $(`#quiz-mode-${mode}-reason`);
@@ -100,9 +124,9 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   }
 
   async function checkVoice() {
-    hasVoice = null;
+    voiceReady = null;
     refreshStart();
-    hasVoice = await hasFrenchVoice(synth);
+    voiceReady = await hasVoice(synth, language);
     refreshStart();
   }
 
@@ -134,7 +158,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   }
 
   const currentWord = () => session.words[session.index];
-  const speakFrench = (text, rate = RATES.normal) => playFrench({ synth, text, rate, notice });
+  const speakWord = (text, rate = RATES.normal) => playWord({ synth, text, rate, notice, language });
 
   function showQuestion() {
     const { mode, words, index } = session;
@@ -144,12 +168,13 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     $('#quiz-progress').textContent = `Pregunta ${index + 1} de ${words.length}`;
     $('#quiz-bar-fill').style.width = `${(index / words.length) * 100}%`;
 
-    $('#quiz-prompt-label').textContent = PROMPT_LABELS[mode];
+    $('#quiz-prompt-label').textContent = texts.prompt[mode];
     prompt.hidden = mode === 'dictation';
     prompt.textContent = mode === 'choice' ? word.term : mode === 'write' ? word.meaning : '';
-    if (mode === 'choice') prompt.setAttribute('lang', 'fr');
+    if (mode === 'choice') prompt.setAttribute('lang', htmlLang);
     else prompt.removeAttribute('lang');
-    promptListen.hidden = mode !== 'choice';
+    // Sin voz del idioma no hay botón de escuchar (nunca lee con la voz de otro idioma)
+    promptListen.hidden = mode !== 'choice' || voiceReady === false;
     voiceButtons.hidden = mode !== 'dictation';
 
     optionsBox.hidden = mode !== 'choice';
@@ -164,7 +189,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     }
 
     form.hidden = mode === 'choice';
-    $('#quiz-answer-label').textContent = ANSWER_LABELS[mode] ?? '';
+    $('#quiz-answer-label').textContent = texts.answer[mode] ?? '';
     input.value = '';
     setInputError('');
     feedback.hidden = true;
@@ -173,7 +198,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     if (mode === 'choice') card.focus();
     else input.focus(); // abre el teclado en pantalla
     // El dictado suena solo: siempre llega aquí tras un toque (Empezar o Siguiente)
-    if (mode === 'dictation') speakFrench(word.exampleTerm);
+    if (mode === 'dictation') speakWord(word.exampleTerm);
   }
 
   function setInputError(text) {
@@ -235,7 +260,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
       input.focus();
       return;
     }
-    const result = checkAnswer(typed, expectedAnswer(currentWord(), session.mode), { requireAccents: session.requireAccents });
+    const result = language.checkAnswer(typed, expectedAnswer(currentWord(), session.mode), { requireAccents: session.requireAccents });
     if (await record({ ...result, typed })) showFeedback();
   });
 
@@ -257,8 +282,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     const correctAnswer = $('#quiz-correct-answer');
     correctAnswer.textContent = expectedAnswer(word, mode);
     if (mode === 'choice') correctAnswer.removeAttribute('lang');
-    else correctAnswer.setAttribute('lang', 'fr');
-    $('#quiz-feedback-listen').hidden = mode === 'choice'; // en (a) el altavoz está en la tarjeta
+    else correctAnswer.setAttribute('lang', htmlLang);
+    $('#quiz-feedback-listen').hidden = mode === 'choice' || voiceReady === false; // en (a) el altavoz está en la tarjeta
 
     const translation = $('#quiz-correct-translation');
     translation.hidden = mode !== 'dictation' || !word.exampleMeaning;
@@ -294,8 +319,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     const answerText = { choice: word.meaning, write: word.term, dictation: word.exampleMeaning || word.term }[mode];
     const item = document.createElement('li');
     item.append(
-      textEl('p', questionText, { className: 'quiz-failed-q', lang: mode === 'write' ? undefined : 'fr' }),
-      textEl('p', answerText, { lang: mode === 'write' ? 'fr' : undefined }),
+      textEl('p', questionText, { className: 'quiz-failed-q', lang: mode === 'write' ? undefined : htmlLang }),
+      textEl('p', answerText, { lang: mode === 'write' ? htmlLang : undefined }),
     );
     if (typed !== null) item.append(textEl('p', `Escribiste: ${typed}`, { className: 'quiz-failed-typed' }));
     return item;
@@ -319,20 +344,20 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   });
 
   // --- Voz ---
-  promptListen.addEventListener('click', () => session && speakFrench(currentWord().term));
+  promptListen.addEventListener('click', () => session && speakWord(currentWord().term));
   for (const button of voiceButtons.querySelectorAll('[data-rate]')) {
-    button.addEventListener('click', () => session && speakFrench(currentWord().exampleTerm, RATES[button.dataset.rate]));
+    button.addEventListener('click', () => session && speakWord(currentWord().exampleTerm, RATES[button.dataset.rate]));
   }
   $('#quiz-feedback-listen').addEventListener('click', () => {
     const result = session?.results.at(-1);
-    if (result) speakFrench(expectedAnswer(result.word, result.mode));
+    if (result) speakWord(expectedAnswer(result.word, result.mode));
   });
 
   // Al entrar en Quiz se vuelve al inicio (las respuestas ya están guardadas)
   window.addEventListener('hashchange', () => {
     if (resolveRoute(location.hash) !== 'quiz') return;
     renderStart();
-    if (hasVoice !== true) checkVoice(); // quizá se instaló una voz
+    if (voiceReady !== true) checkVoice(); // quizá se instaló una voz
   });
 
   // --- Arranque ---

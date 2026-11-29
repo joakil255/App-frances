@@ -2,10 +2,26 @@
 // Todas las pantallas los usan desde aquí para decir lo mismo en todas partes.
 import { StorageError } from './storage.js';
 
-const VOICE_SETTINGS = 'En Ajustes de Android busca «Salida de texto a voz»: elige el motor «Servicios de voz de Google», '
-  + 'instala los datos de voz en Francés (Francia) y prueba «Escuchar un ejemplo».';
-
 const message = (title, text) => Object.freeze({ title, text });
+
+// Dónde instalar la voz: «Francés (Francia)», «Italiano (Italia)» (la región sale de voiceLang)
+function voiceSettings(name, voiceLang) {
+  const region = new Intl.DisplayNames(['es'], { type: 'region' }).of(voiceLang.split('-')[1].toUpperCase());
+  return 'En Ajustes de Android busca «Salida de texto a voz»: elige el motor «Servicios de voz de Google», '
+    + `instala los datos de voz en ${name} (${region}) y prueba «Escuchar un ejemplo».`;
+}
+
+// Avisos de voz para un idioma (name, adjectiveFem, voiceLang); con francés, los de siempre
+export function voiceMessages({ name, adjectiveFem, voiceLang }) {
+  const settings = voiceSettings(name, voiceLang);
+  return {
+    noSpeech: message('Este navegador no puede leer en voz alta.', `Abre la app en Chrome para oír el ${name.toLowerCase()}.`),
+    noVoice: message(`No hay voz ${adjectiveFem} en este dispositivo.`, settings),
+    voiceFailed: message('El teléfono no pudo leer en voz alta.', settings),
+  };
+}
+
+const FRENCH_VOICE = voiceMessages({ name: 'Francés', adjectiveFem: 'francesa', voiceLang: 'fr-FR' });
 
 export const MESSAGES = Object.freeze({
   storageQuota: message('No hay espacio para guardar.',
@@ -25,9 +41,10 @@ export const MESSAGES = Object.freeze({
   restoreFailed: message('No se pudo restaurar la copia.', ''),
   backupUnverified: message('No se guardó la copia.',
     'Tus datos tienen algo que la copia no reconoce y no se podría restaurar. Exporta tus palabras desde Palabras mientras tanto.'),
-  noSpeech: message('Este navegador no puede leer en voz alta.', 'Abre la app en Chrome para oír el francés.'),
-  noFrenchVoice: message('No hay voz francesa en este dispositivo.', VOICE_SETTINGS),
-  voiceFailed: message('El teléfono no pudo leer en voz alta.', VOICE_SETTINGS),
+  // Pantallas solo de francés (Construir, Leer, Conversar); las demás usan voiceMessages(language)
+  noSpeech: FRENCH_VOICE.noSpeech,
+  noFrenchVoice: FRENCH_VOICE.noVoice,
+  voiceFailed: FRENCH_VOICE.voiceFailed,
   chatOffline: message('Necesitas conexión para conversar.',
     'Conéctate a internet y vuelve a enviar tu mensaje.'),
   chatNetwork: message('No se pudo conectar con el servidor.',

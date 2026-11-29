@@ -2,15 +2,14 @@
 // Todo texto del usuario se escribe con textContent o value, nunca como HTML.
 import { filterWords, categoriesOf, wordsOfLang } from '../lib/words.js';
 import { exportJson, exportCsv, exportFileName, readImport, planImport, MAX_IMPORT_BYTES } from '../lib/transfer.js';
-import { loadDeck, A1_DECK_NAME } from '../lib/deck.js';
+import { loadDeck } from '../lib/deck.js';
 import { StorageError } from '../lib/storage.js';
 import { MESSAGES, storageMessage, joined, importFailed, fileTooLarge, FILE_UNREADABLE } from '../lib/messages.js';
 import { RATES } from '../lib/speech.js';
-import { playFrench } from './voice.js';
+import { playWord } from './voice.js';
 import { resolveRoute } from '../lib/router.js';
 
 const GENDER_NAMES = { m: 'masculino', f: 'femenino' };
-const FORM_FIELDS = ['fr', 'es', 'gender', 'category', 'exampleFr', 'exampleEs'];
 // El formulario conserva sus nombres (fr, es, …); la palabra usa los del esquema 3
 const WORD_KEY = { fr: 'term', es: 'meaning', category: 'category', exampleFr: 'exampleTerm', exampleEs: 'exampleMeaning' };
 const FORM_FIELD = { term: 'fr', meaning: 'es', exampleTerm: 'exampleFr', exampleMeaning: 'exampleEs' };
@@ -49,7 +48,47 @@ function speakerIcon() {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-export function initVocabulary({ store, synth, language, languages, now = () => new Date(), onWordsChanged = () => {} }) {
+// Textos de Palabras que nombran el idioma (con francés, los mismos de index.html)
+export function vocabTexts({ name, deck }) {
+  const lower = name.toLowerCase();
+  return {
+    term: `${name} (con artículo si es sustantivo)`,
+    example: `Ejemplo en ${lower} (opcional)`,
+    search: `Buscar en ${lower} o español`,
+    deck: deck ? `Añadir ${deck.name}` : null,
+  };
+}
+
+// Botones de opción de un campo «choice»: los mismos ids de siempre (form-gender-m, …; el valor vacío es «none»)
+export function choiceInputs({ key, options }) {
+  return options.map(({ value, label }) => ({ id: `form-${key}-${value || 'none'}`, name: key, value, label }));
+}
+
+export const hasGenderField = (language) => language.formFields.some((field) => field.key === 'gender');
+
+// «Se añadirán N palabras a ‹Idioma›»: solo con más de un idioma en uso (null = aún sin cargar)
+export function importLangNote(inUse, n, target) {
+  if (!(inUse?.length > 1)) return null;
+  return n === 1 ? `Se añadirá 1 palabra a ${target}.` : `Se añadirán ${n} palabras a ${target}.`;
+}
+
+// Grupo de opciones de un campo del idioma, con el mismo HTML que tenía el género
+function choiceFieldset(field) {
+  const segmented = el('div', { className: 'segmented' });
+  for (const input of choiceInputs(field)) {
+    segmented.append(
+      el('input', { attrs: { type: 'radio', name: input.name, value: input.value, id: input.id } }),
+      el('label', { text: input.label, attrs: { for: input.id } }),
+    );
+  }
+  return el('fieldset', { className: `field ${field.key}-field`, attrs: { 'aria-describedby': `error-${field.key}` } }, [
+    el('legend', { text: field.label }),
+    segmented,
+    el('p', { className: 'field-error', attrs: { id: `error-${field.key}`, hidden: '' } }),
+  ]);
+}
+
+export function initVocabulary({ store, synth, language, languages, getInUse = () => null, now = () => new Date(), onWordsChanged = () => {} }) {
   const search = $('#vocab-search');
   const categorySelect = $('#vocab-category');
   const genderSelect = $('#vocab-gender');
@@ -76,6 +115,22 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
   let editingId = null; // null = añadiendo
   let pendingPlan = null; // plan de importación esperando decisión
   let returnFocusTo = null;
+
+  // --- Textos, campos y lang del idioma activo (con francés, todo igual que en index.html) ---
+  const texts = vocabTexts(language);
+  const langFields = language.formFields.map((field) => field.key);
+  const FORM_FIELDS = ['fr', 'es', ...langFields, 'category', 'exampleFr', 'exampleEs'];
+  const isChoice = (field) => langFields.includes(field);
+  $('label[for="form-fr"]', form).textContent = texts.term;
+  $('label[for="form-example-fr"]', form).textContent = texts.example;
+  $('label[for="vocab-search"]').textContent = texts.search;
+  $('#form-lang-fields', form).replaceChildren(...language.formFields.map(choiceFieldset));
+  genderSelect.closest('.field').hidden = !hasGenderField(language);
+  for (const id of ['#vocab-deck', '#vocab-start-deck']) $(id).textContent = texts.deck ?? '';
+  // Sin mazo: no se ofrece y «Añadir palabra» pasa a ser la acción principal del bloque de inicio
+  $('.vocab-start-deck-text', startBlock).hidden = !language.deck;
+  if (!language.deck) $('#vocab-start-add').classList.replace('button-secondary', 'button-primary');
+  for (const node of [...detail.querySelectorAll('[lang]'), ...form.querySelectorAll('[lang]')]) node.setAttribute('lang', language.htmlLang);
 
   // --- Avisos y mensajes ---
   function showNotice(title, text = '') {
@@ -150,7 +205,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
 
     const open = el('button', { className: 'word-open', attrs: { type: 'button' } }, [
       el('span', { className: 'word-text' }, [
-        el('span', { className: 'word-fr', text: word.term, attrs: { lang: 'fr' } }),
+        el('span', { className: 'word-fr', text: word.term, attrs: { lang: language.htmlLang } }),
         el('span', { className: 'word-es', text: word.meaning }),
         meta,
       ]),
@@ -172,7 +227,8 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
     emptyText.hidden = noWords || shown.length > 0;
     emptyText.textContent = 'Ninguna palabra coincide con la búsqueda.';
     $('#vocab-add').hidden = noWords;
-    $('#vocab-deck').hidden = noWords;
+    $('#vocab-deck').hidden = noWords || !language.deck;
+    $('#vocab-start-deck').hidden = !language.deck;
   }
 
   // Botón de la fila de una palabra (tras volver a dibujar la lista), o null si no se ve
@@ -187,7 +243,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
   // --- Voz: en la ficha el aviso va dentro de la ventana; en la lista, arriba ---
   function listenTo(text, rate, target = 'list') {
     const inDetail = target === 'detail';
-    return playFrench({ synth, text, rate, notice: inDetail ? $('.voice-notice', detail) : notice, showAccent: inDetail });
+    return playWord({ synth, text, rate, notice: inDetail ? $('.voice-notice', detail) : notice, language, showAccent: inDetail });
   }
 
   // --- Ficha ---
@@ -195,7 +251,8 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
     currentWord = word;
     $('#detail-fr').textContent = word.term;
     $('.detail-es', detail).textContent = word.meaning;
-    const meta = [GENDER_NAMES[word.fields?.gender] ?? 'sin género', word.category].filter(Boolean).join(' · ');
+    const gender = hasGenderField(language) ? GENDER_NAMES[word.fields?.gender] ?? 'sin género' : null;
+    const meta = [gender, word.category].filter(Boolean).join(' · ');
     $('.detail-meta', detail).replaceChildren(
       el('span', { text: meta }),
       ...(word.needsReview ? [el('span', { className: 'tag-review', text: 'Revisar' })] : []),
@@ -245,7 +302,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
     const error = $(`#error-${field}`);
     error.textContent = text || '';
     error.hidden = !text;
-    const inputs = field === 'gender' ? form.querySelectorAll('input[name="gender"]') : [form.elements[field]];
+    const inputs = isChoice(field) ? form.querySelectorAll(`input[name="${field}"]`) : [form.elements[field]];
     for (const input of inputs) {
       if (text) input.setAttribute('aria-invalid', 'true');
       else input.removeAttribute('aria-invalid');
@@ -265,8 +322,11 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
       for (const [field, key] of Object.entries(WORD_KEY)) form.elements[field].value = word[key] || '';
       form.elements.needsReview.checked = Boolean(word.needsReview);
     }
-    const gender = word ? word.fields?.gender ?? '' : '';
-    form.querySelector(`input[name="gender"][value="${gender}"]`).checked = true;
+    for (const key of langFields) {
+      const value = word ? word.fields?.[key] ?? '' : '';
+      const radio = form.querySelector(`input[name="${key}"][value="${CSS.escape(value)}"]`);
+      if (radio) radio.checked = true;
+    }
     openDialog(formDialog, opener);
     form.elements.fr.focus();
   }
@@ -282,7 +342,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
       lang: language.code,
       term: form.elements.fr.value,
       meaning: form.elements.es.value,
-      fields: { gender: form.elements.gender.value },
+      fields: Object.fromEntries(langFields.map((key) => [key, form.elements[key].value])),
       category: form.elements.category.value,
       exampleTerm: form.elements.exampleFr.value,
       exampleMeaning: form.elements.exampleEs.value,
@@ -295,7 +355,7 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
         const errors = Object.fromEntries(Object.entries(result.errors).map(([key, text]) => [FORM_FIELD[key] ?? key, text]));
         for (const [field, text] of Object.entries(errors)) setFieldError(field, text);
         const first = FORM_FIELDS.find((field) => errors[field]);
-        const target = first === 'gender' ? form.querySelector('input[name="gender"]:checked') : form.elements[first];
+        const target = isChoice(first) ? form.querySelector(`input[name="${first}"]:checked`) ?? form.querySelector(`input[name="${first}"]`) : form.elements[first];
         target.focus();
         return;
       }
@@ -374,13 +434,13 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
     deckButton.disabled = true; // evita abrir dos veces la ventana con un doble toque
     clearNotice();
     try {
-      const read = await loadDeck(window.fetch.bind(window), { activeLang: language.code, languages });
+      const read = await loadDeck(window.fetch.bind(window), { url: language.deck.url, activeLang: language.code, languages });
       if (read.fatal) {
         showNotice(read.fatal);
         return;
       }
       pendingPlan = planImport(read.rows, store.getWords(), languages.get(read.lang));
-      showImportSummary(A1_DECK_NAME, read, pendingPlan, deckButton);
+      showImportSummary(language.deck.name, read, pendingPlan, deckButton);
     } finally {
       deckButton.disabled = false;
     }
@@ -391,9 +451,9 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
 
   // «source» es el botón que abrió la ventana: el foco vuelve a él al cerrarla
   let importSource = null;
-  // A qué idioma van las palabras: solo se dice si la app tiene más de un idioma
-  const importLang = languages.codes().length > 1 ? el('p', { className: 'import-lang' }) : null;
-  if (importLang) $('.import-counts', importDialog).after(importLang);
+  // A qué idioma van las palabras: solo se dice si hay más de un idioma en uso
+  const importLang = el('p', { className: 'import-lang', attrs: { hidden: '' } });
+  $('.import-counts', importDialog).after(importLang);
   function showImportSummary(fileName, { ignoredColumns, lang }, plan, source) {
     importSource = source;
     const { newWords, duplicates, invalid } = plan;
@@ -403,11 +463,9 @@ export function initVocabulary({ store, synth, language, languages, now = () => 
       el('li', { text: `${plural(duplicates.length, 'ya existe', 'ya existen')} en tu lista` }),
       el('li', { text: `${plural(invalid.length, 'fila con errores', 'filas con errores')}` }),
     );
-    if (importLang) {
-      const n = newWords.length;
-      const target = languages.get(lang).name;
-      importLang.textContent = n === 1 ? `Se añadirá 1 palabra a ${target}.` : `Se añadirán ${n} palabras a ${target}.`;
-    }
+    const note = importLangNote(getInUse(), newWords.length, languages.get(lang).name);
+    importLang.textContent = note ?? '';
+    importLang.hidden = note === null;
     const ignored = $('.import-ignored', importDialog);
     ignored.hidden = ignoredColumns.length === 0;
     ignored.textContent = `Columnas que no se usan: ${ignoredColumns.join(', ')}.`;
