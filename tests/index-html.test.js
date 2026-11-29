@@ -263,14 +263,13 @@ test('Progreso tiene el acierto de Estudiar y Quiz', () => {
   }
 });
 
-test('Progreso tiene «Tus palabras» con los tres estados y la lista de dominadas', () => {
-  assert.match(progress, /<h2[^>]*>Tus palabras<\/h2>/);
-  for (const id of ['progress-words', 'progress-words-empty', 'progress-new', 'progress-learning', 'progress-mastered-count',
-    'progress-mastered', 'progress-mastered-summary', 'progress-mastered-list', 'progress-mastered-none']) {
-    assert.ok(tagWithId(progress, id), `falta #${id}`);
+// Etapa 18: las secciones por idioma las arma progress.js; en el HTML queda el contenedor
+test('Progreso tiene «Tus palabras» y un contenedor para una sección por idioma', () => {
+  assert.match(progress, /<h2[^>]*>Tus palabras<\/h2>\s*(<!--[\s\S]*?-->\s*)?<div id="progress-languages"><\/div>/);
+  const script = readFileSync(new URL('../js/screens/progress.js', import.meta.url), 'utf8');
+  for (const piece of ['progress-states-bar', 'progress-states', 'progress-details', 'progress-mastered-list', 'Ir a Palabras', '#/vocabulario']) {
+    assert.ok(script.includes(piece), `progress.js no pinta ${piece}`);
   }
-  assert.match(progress, /<details id="progress-mastered" class="progress-details"/);
-  assert.match(progress, /<div class="progress-states-bar" aria-hidden="true">/);
 });
 
 test('Progreso empieza con el objetivo de hoy, con su texto y el trayecto decorativo', () => {
@@ -279,7 +278,6 @@ test('Progreso empieza con el objetivo de hoy, con su texto y el trayecto decora
   assert.match(progress, /<p id="goal-text"><\/p>/);
   assert.match(progress, /<div class="trip" aria-hidden="true">/);
   assert.match(progress, /<p id="goal-answers" class="hint"><\/p>/);
-  assert.match(progress, /<a class="button button-secondary" id="progress-words-go" href="#\/vocabulario">Ir a Palabras<\/a>/);
 });
 
 // --- Datos y copia (Etapa 17, Tanda 4): desplegable al final de Progreso ---
@@ -306,7 +304,7 @@ test('«Datos y copia» queda fuera del objetivo y es lo último de Progreso, co
   assert.ok(goal.includes('id="goal-answers"'));
   assert.equal(progress.match(/<section\b/g).length, progress.match(/<\/section>/g).length, '<section> sin cerrar');
   assert.match(progress, /<\/details>\s*<\/section>\s*(<!--[\s\S]*?-->\s*)?$/, 'el desplegable es lo último de #screen-progress');
-  assert.ok(progress.indexOf('id="progress-words"') < progress.indexOf('id="data-fold"'));
+  assert.ok(progress.indexOf('id="progress-languages"') < progress.indexOf('id="data-fold"'));
 });
 // --- Idioma que estudias (Etapa 18, entrega 2): selector en Ajustes y etiqueta en Aprende ---
 test('Ajustes de «Datos y copia» tiene el selector «Idioma que estudias», con las opciones vacías', () => {

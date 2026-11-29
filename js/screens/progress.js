@@ -2,6 +2,7 @@
 // Solo lee: todo se calcula con stats.js (y today.js para el objetivo) cada vez que se muestra.
 // Todo texto va con textContent.
 import { wordsOfLang } from '../lib/words.js';
+import { languageRegistry } from '../lang/index.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -9,7 +10,7 @@ import { localDate } from '../lib/dates.js';
 import { buildQueue } from '../lib/queue.js';
 import { buildReviewQueue } from '../lib/build-review.js';
 import { dailyGoal } from '../lib/today.js';
-import { studiedDates, streak, dailyCounts, accuracy, dayLabel, chartSummary, wordStates } from '../lib/stats.js';
+import { studiedDates, streak, dailyCounts, accuracy, dayLabel, chartSummary, progressSections } from '../lib/stats.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -78,7 +79,7 @@ function masteredItem(word) {
   const item = document.createElement('li');
   const fr = document.createElement('span');
   fr.className = 'progress-mastered-fr';
-  fr.lang = 'fr';
+  fr.lang = word.lang;
   fr.textContent = word.term;
   const es = document.createElement('span');
   es.className = 'progress-mastered-es';
@@ -88,7 +89,7 @@ function masteredItem(word) {
 }
 
 // getLessons(): las lecciones, o null si no se pudieron cargar (igual que en Aprende)
-export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, now = () => new Date() }) {
+export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, getInUse = () => null, now = () => new Date() }) {
   const notice = $('#progress-notice');
 
   function showNotice(title, text) {
@@ -128,7 +129,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     $('#progress-table-body').replaceChildren(...days.map(({ date, count }) => tableRow(date, count, today)));
   }
 
-  function renderAccuracy(history, today) {
+  function renderAccuracy(history, today, multiple) {
     const rates = accuracy(history, today);
     for (const kind of ['study', 'quiz']) {
       const { percent } = rates[kind];
@@ -138,28 +139,76 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     // Sin quiz, la frase es solo «Todavía no hiciste…»: sin «En el Quiz, —»
     $('#progress-quiz-lead').hidden = rates.quiz.percent === null;
     $('#progress-quiz-percent').hidden = rates.quiz.percent === null;
+    // Con varios idiomas, el quiz se muestra en cada sección
+    $('#progress-quiz').hidden = multiple;
   }
 
-  function renderWords(words, cards, algorithm) {
-    $('#progress-words-empty').hidden = words.length > 0;
-    $('#progress-words-go-row').hidden = words.length > 0;
-    $('#progress-words').hidden = words.length === 0;
-    if (words.length === 0) return;
-    const states = wordStates({ words, cards, algorithm, language });
-    const parts = { new: states.new, learning: states.learning, mastered: states.mastered };
-    for (const [name, count] of Object.entries(parts)) {
-      const segment = $(`.progress-states-bar .progress-state-${name}`);
-      segment.style.flexBasis = `${(count * 100) / words.length}%`;
-      segment.hidden = count === 0;
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Estados, dominadas y (con varios idiomas) acierto del quiz de un idioma
+  function languageSection({ title, states, rates }, total, showQuiz) {
+    const box = element('div');
+    if (title) box.append(element('h3', 'progress-language', title));
+    if (total === 0) {
+      const link = element('a', 'button button-secondary', 'Ir a Palabras');
+      link.href = '#/vocabulario';
+      box.append(element('p', 'progress-words-empty', 'Añade palabras en Palabras para empezar.'));
+      box.append(element('p', 'progress-words-go-row'));
+      box.lastChild.append(link);
+    } else {
+      const bar = element('div', 'progress-states-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      const list = element('ul', 'progress-states');
+      const labels = {
+        new: plural(states.new, 'nueva', 'nuevas'),
+        learning: `${states.learning} en aprendizaje`,
+        mastered: plural(states.mastered, 'dominada', 'dominadas'),
+      };
+      for (const name of ['new', 'learning', 'mastered']) {
+        const segment = element('span', `progress-state-${name}`);
+        segment.style.flexBasis = `${(states[name] * 100) / total}%`;
+        segment.hidden = states[name] === 0;
+        bar.append(segment);
+        const swatch = element('span', `progress-swatch progress-state-${name}`);
+        swatch.setAttribute('aria-hidden', 'true');
+        const item = element('li');
+        item.append(swatch, element('span', '', labels[name]));
+        list.append(item);
+      }
+      box.append(bar, list);
+      const count = states.mastered;
+      if (count > 0) {
+        const details = element('details', 'progress-details');
+        details.append(element('summary', '', count === 1 ? 'Ver la palabra dominada' : `Ver las ${count} palabras dominadas`));
+        const items = element('ul', 'progress-mastered-list');
+        items.append(...states.masteredWords.map(masteredItem));
+        details.append(items);
+        box.append(details);
+      } else {
+        box.append(element('p', 'hint', 'Cuando repases una palabra y su próximo repaso quede a 14 días o más, aparecerá aquí.'));
+      }
     }
-    $('#progress-new').textContent = plural(states.new, 'nueva', 'nuevas');
-    $('#progress-learning').textContent = `${states.learning} en aprendizaje`;
-    $('#progress-mastered-count').textContent = plural(states.mastered, 'dominada', 'dominadas');
-    const count = states.mastered;
-    $('#progress-mastered').hidden = count === 0;
-    $('#progress-mastered-none').hidden = count > 0;
-    $('#progress-mastered-summary').textContent = count === 1 ? 'Ver la palabra dominada' : `Ver las ${count} palabras dominadas`;
-    $('#progress-mastered-list').replaceChildren(...states.masteredWords.map(masteredItem));
+    if (showQuiz) {
+      const { percent } = rates.quiz;
+      box.append(element('p', 'hint', percent === null ? EMPTY_RATE.quiz : `En el Quiz, ${percent}\u00A0% ${RATE_DETAIL.quiz}`));
+    }
+    return box;
+  }
+
+  function renderLanguages(words, history, cards, algorithm, today) {
+    const codes = getInUse() ?? [language.code]; // null hasta que cargan los almacenes
+    const sections = progressSections({ inUse: codes, words, cards, history, algorithm, today, languages: languageRegistry });
+    const multiple = sections.length > 1;
+    $('#progress-languages').replaceChildren(...sections.map((section) => {
+      const total = wordsOfLang(words, section.code).length;
+      return languageSection(section, total, multiple);
+    }));
+    return multiple;
   }
 
   // Las mismas colas que Aprende (mismos almacenes y mismo día), para que ambas pantallas coincidan
@@ -185,14 +234,14 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     const hasHistory = studiedDates(history).length > 0;
     $('#progress-empty').hidden = hasHistory;
     $('#progress-activity').hidden = !hasHistory;
+    const allWords = wordStore.getWords();
+    const multiple = renderLanguages(allWords, history, cards, settings.algorithm, today);
     if (hasHistory) {
       renderStreak(history, today);
       renderDays(history, today);
-      renderAccuracy(history, today);
+      renderAccuracy(history, today, multiple);
     }
-    const words = wordsOfLang(wordStore.getWords(), language.code);
-    renderGoal(words, today);
-    renderWords(words, cards, settings.algorithm);
+    renderGoal(wordsOfLang(allWords, language.code), today);
   }
 
   // Al entrar en Progreso se recalcula (puede haber respuestas nuevas o haber cambiado el día)

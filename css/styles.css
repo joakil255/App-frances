@@ -721,6 +721,7 @@ main {
 .progress-pair .tile { padding: 12px 14px; }
 .progress-big { display: block; color: var(--emphasis); font: 600 1.6rem/1.1 var(--font-text); overflow-wrap: anywhere; }
 .progress-what { display: block; margin-top: 4px; color: var(--text-muted); font: 500 var(--size-sm)/1.3 var(--font-sign); }
+.progress-language { margin: var(--space-5) 0 var(--space-2); font: 700 1.05rem/1.2 var(--font-sign); }
 .progress-words-go-row { margin: var(--space-3) 0 0; }
 .progress-title { margin: var(--space-6) 0 var(--space-3); font: 700 1.25rem/1.2 var(--font-sign); }
 

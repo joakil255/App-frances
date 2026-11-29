@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {
   PROGRESS_DAYS, ACCURACY_DAYS, MASTERED_DAYS,
   studiedDates, anchorDate, streak, dailyCounts, accuracy, dayLabel, chartSummary,
-  isCardMastered, wordStates,
+  isCardMastered, wordStates, progressSections,
 } from '../js/lib/stats.js';
 import { addDays } from '../js/lib/dates.js';
 import { newCard, review } from '../js/lib/scheduler.js';
 import { french } from '../js/lang/fr.js';
+import { languageRegistry } from '../js/lang/index.js';
 import { fake } from './helpers/fake-language.js';
 
 // Historiales simulados: hoy = lunes 2026-11-23 salvo que se diga otra cosa
@@ -300,4 +301,41 @@ test('accuracy con lang cuenta solo ese idioma; sin lang cuenta como francés', 
     study: { correct: 1, total: 1, percent: 100 }, quiz: { correct: 1, total: 1, percent: 100 },
   });
   assert.equal(accuracy(history, TODAY).study.total, 3);
+});
+
+// Progreso por idioma
+const itWord = (id, term) => ({ id, lang: 'it', term, meaning: 'x', fields: { gender: null } });
+const sectionsOf = (inUse, extra = {}) => progressSections({
+  inUse, words: [], cards: {}, history: [], algorithm: 'sm2', today: TODAY, languages: languageRegistry, ...extra,
+});
+
+test('S1: con un solo idioma no hay título', () => {
+  const [section, ...rest] = sectionsOf(['fr']);
+  assert.equal(rest.length, 0);
+  assert.equal(section.code, 'fr');
+  assert.equal(section.title, null);
+});
+
+test('S2: con dos idiomas, un título por idioma en el orden recibido', () => {
+  assert.deepEqual(sectionsOf(['fr', 'it']).map((s) => [s.code, s.title]), [['fr', 'Francés'], ['it', 'Italiano']]);
+});
+
+test('S3: estados y dominadas solo cuentan las palabras de cada idioma', () => {
+  const words = [word('w1', 'le chat'), itWord('i1', 'il gatto'), itWord('i2', 'la casa')];
+  const cards = cardsOf(card('i1', 'it-es', { interval: 20 }));
+  const [fr, it] = sectionsOf(['fr', 'it'], { words, cards });
+  assert.deepEqual([fr.states.new, fr.states.learning, fr.states.mastered], [1, 0, 0]);
+  assert.deepEqual([it.states.new, it.states.learning, it.states.mastered], [1, 0, 1]);
+  assert.equal(it.states.masteredWords[0].term, 'il gatto');
+});
+
+test('S4: los aciertos de italiano no incluyen respuestas del quiz sin idioma', () => {
+  const history = [quiz(TODAY, true), { ...quiz(TODAY, false), lang: 'it' }];
+  const [fr, it] = sectionsOf(['fr', 'it'], { history });
+  assert.deepEqual(it.rates.quiz, { correct: 0, total: 1, percent: 0 });
+  assert.deepEqual(fr.rates.quiz, { correct: 1, total: 1, percent: 100 });
+});
+
+test('S5: un idioma que no está en el registro se omite', () => {
+  assert.deepEqual(sectionsOf(['fr', 'zz']).map((s) => s.code), ['fr']);
 });

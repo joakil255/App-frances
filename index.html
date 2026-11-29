@@ -329,23 +329,8 @@
         </div>
 
         <h2 class="progress-title">Tus palabras</h2>
-        <p id="progress-words-empty" class="progress-words-empty" hidden>Añade palabras en Palabras para empezar.</p>
-        <p id="progress-words-go-row" class="progress-words-go-row" hidden><a class="button button-secondary" id="progress-words-go" href="#/vocabulario">Ir a Palabras</a></p>
-        <div id="progress-words" hidden>
-          <div class="progress-states-bar" aria-hidden="true">
-            <span class="progress-state-new"></span><span class="progress-state-learning"></span><span class="progress-state-mastered"></span>
-          </div>
-          <ul class="progress-states">
-            <li><span class="progress-swatch progress-state-new" aria-hidden="true"></span><span id="progress-new"></span></li>
-            <li><span class="progress-swatch progress-state-learning" aria-hidden="true"></span><span id="progress-learning"></span></li>
-            <li><span class="progress-swatch progress-state-mastered" aria-hidden="true"></span><span id="progress-mastered-count"></span></li>
-          </ul>
-          <details id="progress-mastered" class="progress-details">
-            <summary id="progress-mastered-summary"></summary>
-            <ul id="progress-mastered-list" class="progress-mastered-list"></ul>
-          </details>
-          <p id="progress-mastered-none" class="hint" hidden>Cuando repases una palabra y su próximo repaso quede a 14 días o más, aparecerá aquí.</p>
-        </div>
+        <!-- Una sección por idioma en uso (la arma progress.js con textContent) -->
+        <div id="progress-languages"></div>
 
         <!-- Datos y copia: copia de seguridad, palabras en un archivo y ajustes (cerrado al entrar) -->
         <details id="data-fold" class="fold">

@@ -3,7 +3,7 @@
 // para que un cambio de zona horaria no borre ni duplique días. «today» llega como parámetro.
 import { addDays } from './dates.js';
 import { LEITNER_DAYS, cardIdOf, directionsOf } from './scheduler.js';
-import { sortWords } from './words.js';
+import { sortWords, wordsOfLang } from './words.js';
 import { langOfEntry } from './study-storage.js';
 
 export const PROGRESS_DAYS = 14;
@@ -116,4 +116,20 @@ export function wordStates({ words, cards, algorithm, language }) {
   }
   states.masteredWords = sortWords(states.masteredWords, language);
   return states;
+}
+
+// Una sección de Progreso por idioma en uso: estados, dominadas y aciertos de ese idioma.
+// languages: registro con get(code). Con un solo idioma no hay título (la pantalla queda como siempre).
+export function progressSections({ inUse, words, cards, history, algorithm, today, languages }) {
+  const known = inUse.map((code) => languages.get(code)).filter(Boolean);
+  return known.map((language) => {
+    const states = wordStates({ words: wordsOfLang(words, language.code), cards, algorithm, language });
+    states.masteredWords = states.masteredWords.map((word) => ({ ...word, lang: language.htmlLang }));
+    return {
+      code: language.code,
+      title: known.length > 1 ? language.name : null,
+      states,
+      rates: accuracy(history, today, ACCURACY_DAYS, language.code),
+    };
+  });
 }
