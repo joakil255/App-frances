@@ -4,7 +4,7 @@ import { SCREENS, resolveRoute, routeParam, tabFor, redirectFor } from './lib/ro
 import { watchForUpdates, applyUpdate } from './update.js';
 import { createWordStore } from './lib/storage.js';
 import { INITIAL_WORDS } from './data/initial-words.js';
-import { getLanguage, languageRegistry } from './lang/index.js';
+import { LANGUAGES, getLanguage, languageRegistry } from './lang/index.js';
 import { duplicateKey } from './lang/fr.js';
 import { initVocabulary } from './screens/vocabulary.js';
 import { createStudyStore } from './lib/study-storage.js';
@@ -29,6 +29,8 @@ import { createReaderPrefs } from './lib/reader-prefs.js';
 import { initBuild } from './screens/build.js';
 import { loadLessons } from './lib/lessons.js';
 import { textsLoadNotice, buildLoadNotice } from './lib/messages.js';
+import { languagesInUse } from './lib/in-use.js';
+import { initLanguagePicker } from './screens/language-picker.js';
 
 const APP_NAME = 'App de francés';
 let currentId = null;
@@ -44,6 +46,10 @@ let learn = null; // lo completa initLearn
 let practice = null; // lo completa initPractice
 let study = null; // lo completa initStudy
 let redirectedOnLoad = false; // una lección desconocida en la primera carga redirigió: ese cambio no mueve el foco
+// Idiomas en uso (palabras, tarjetas o historial, más el activo): se calculan una vez, con las palabras y el estudio cargados.
+// Las pantallas lo leen con getInUse(); antes de cargar, null.
+let inUse = null;
+const getInUse = () => inUse;
 
 // Muestra una pantalla, oculta las demás y marca su enlace como activo
 function showScreen(id, moveFocus) {
@@ -121,7 +127,7 @@ function localStorageOrBlocked() {
 // Un solo almacenamiento para los almacenes y para restaurar la copia
 const backend = localStorageOrBlocked();
 const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS, languages: languageRegistry });
-// Idioma que se estudia en este teléfono (por ahora solo hay francés)
+// Idioma que se estudia en este teléfono (se elige en Progreso › Datos y copia › Ajustes)
 const langPrefs = createLangPrefs(backend, { codes: languageRegistry.codes(), fallback: 'fr' });
 const language = getLanguage(langPrefs.load());
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
@@ -144,6 +150,7 @@ initVocabulary({
   synth,
   language,
   languages: languageRegistry,
+  getInUse,
   // Tras importar palabras, Progreso y Practica se vuelven a dibujar (pueden no existir aún)
   onWordsChanged: () => {
     progress?.refresh();
@@ -152,6 +159,10 @@ initVocabulary({
 })
   .then(() => initStudy({ wordStore, studyStore, synth, language }))
   .then((screen) => { study = screen; })
+  .then(() => {
+    inUse = languagesInUse({ words: wordStore.getWords(), study: studyStore.getState(), active: language.code, codes: languageRegistry.codes() });
+    initLanguagePicker({ root: document, languages: LANGUAGES, active: language.code, inUse, langPrefs });
+  })
   .then(() => Promise.all([
     initQuiz({ wordStore, studyStore, synth, language }),
     Promise.all([textsLoaded, buildLoaded]).then(() => {
@@ -165,7 +176,7 @@ initVocabulary({
       learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons, language });
       if (currentId === 'learn') learn.refresh();
       // Progreso también espera a las lecciones: así no pinta un objetivo provisional
-      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons, language }).then((screen) => { progress = screen; });
+      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons, language, getInUse }).then((screen) => { progress = screen; });
     }),
   ]));
 // Al volver a la app pasado el día, Aprende, Progreso, Practica y el resumen de Estudiar se recalculan (Aprende solo si cambió el día)

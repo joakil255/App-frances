@@ -18,7 +18,9 @@
 
     <main id="main" tabindex="-1">
       <section id="screen-learn" class="screen line-learn">
+        <!-- Título y etiqueta del idioma activo: la etiqueta solo se ve con más de un idioma en uso (js/screens/language-picker.js) -->
         <h1 class="plaque" tabindex="-1"><span class="line-dot" aria-hidden="true"></span>Aprende</h1>
+        <a class="text-link lang-tag" id="learn-lang" href="#/progreso" hidden><span id="learn-lang-name"></span> <span aria-hidden="true">›</span></a>
 
         <!-- Repaso de hoy: lo que toca ahora y la línea del día (se rellena con textContent; oculto hasta el primer refresh()) -->
         <section class="today tile" aria-labelledby="today-title" hidden>
@@ -362,6 +364,12 @@
               <input type="file" id="vocab-file" accept=".json,.csv" hidden>
             </div>
             <h3 class="fold-title">Ajustes</h3>
+            <!-- Las opciones se pintan con textContent desde LANGUAGES (js/screens/language-picker.js) -->
+            <fieldset class="field lang-picker" id="lang-picker">
+              <legend>Idioma que estudias</legend>
+              <div class="segmented" id="lang-options"></div>
+            </fieldset>
+            <div id="lang-notice" class="notice" role="status" hidden></div>
             <div class="study-actions">
               <button type="button" class="button button-secondary" id="data-settings-open">Ajustes del estudio</button>
             </div>

@@ -303,6 +303,26 @@ test('«Datos y copia» queda fuera del objetivo y es lo último de Progreso, co
   assert.match(progress, /<\/details>\s*<\/section>\s*(<!--[\s\S]*?-->\s*)?$/, 'el desplegable es lo último de #screen-progress');
   assert.ok(progress.indexOf('id="progress-words"') < progress.indexOf('id="data-fold"'));
 });
+// --- Idioma que estudias (Etapa 18, entrega 2): selector en Ajustes y etiqueta en Aprende ---
+test('Ajustes de «Datos y copia» tiene el selector «Idioma que estudias», con las opciones vacías', () => {
+  const fold = html.match(/<details id="data-fold" class="fold">([\s\S]*?)<\/details>/)[1];
+  const settings = fold.slice(fold.indexOf('<h3 class="fold-title">Ajustes</h3>'));
+  const picker = settings.match(/<fieldset class="field lang-picker" id="lang-picker">([\s\S]*?)<\/fieldset>/)?.[1];
+  assert.ok(picker, 'falta el fieldset #lang-picker dentro de Ajustes');
+  assert.match(picker, /<legend>Idioma que estudias<\/legend>/);
+  // Las opciones las pinta js/screens/language-picker.js desde LANGUAGES
+  assert.match(picker, /<div class="segmented" id="lang-options"><\/div>/);
+  assert.ok(settings.indexOf('id="lang-picker"') < settings.indexOf('id="data-settings-open"'), 'el idioma va antes de «Ajustes del estudio»');
+});
+test('Ajustes tiene una zona de avisos (role="status") para cuando no se puede guardar el idioma', () => {
+  const fold = html.match(/<details id="data-fold" class="fold">([\s\S]*?)<\/details>/)[1];
+  const settings = fold.slice(fold.indexOf('<h3 class="fold-title">Ajustes</h3>'));
+  assert.match(settings, /<div id="lang-notice" class="notice" role="status" hidden><\/div>/);
+});
+test('junto al título de Aprende hay una etiqueta del idioma, oculta por defecto, que lleva a Progreso', () => {
+  const learn = sectionOf('learn');
+  assert.match(learn, /<h1 class="plaque" tabindex="-1"><span class="line-dot" aria-hidden="true"><\/span>Aprende<\/h1>\s*<a class="text-link lang-tag" id="learn-lang" href="#\/progreso" hidden><span id="learn-lang-name"><\/span> <span aria-hidden="true">›<\/span><\/a>/);
+});
 test('Palabras ya no tiene Importar ni Exportar, y conserva Añadir y el mazo', () => {
   const vocab = sectionOf('vocabulary');
   assert.ok(!vocab.includes('id="vocab-import"') && !vocab.includes('id="vocab-export"'));
