@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createWordStore, StorageError, STORAGE_KEY } from '../js/lib/storage.js';
+import { createWordStore, StorageError, STORAGE_KEY, wordsOfDoc } from '../js/lib/storage.js';
 import { validateWord } from '../js/lib/words.js';
 import { french, lemmaOf } from '../js/lang/fr.js';
 import { languageRegistry } from '../js/lang/index.js';
@@ -513,4 +513,21 @@ test('editar una palabra que ya no está avisa con la clave term', async () => {
   await store.load();
   const result = await store.saveWord({ lang: 'fr', term: 'le pain', meaning: 'el pan', fields: { gender: 'm' } }, 'no-existe');
   assert.deepEqual(result, { ok: false, errors: { term: 'Esta palabra ya no está en tu lista.' } });
+});
+
+test('wordsOfDoc convierte un documento v1 o v2 al esquema 3 sin guardar nada, y deja igual uno v3', () => {
+  const old = { id: 'w1', fr: "l'école", es: 'la escuela', gender: 'f', createdAt: 'c', updatedAt: 'u' };
+  for (const schemaVersion of [undefined, 1, 2]) {
+    const read = wordsOfDoc({ schemaVersion, words: [old] }, languageRegistry);
+    assert.equal(read.legacy, true);
+    assert.equal(read.version, schemaVersion ?? 1);
+    assert.equal(read.words[0].term, "l'école");
+    assert.deepEqual(read.words[0].fields, { gender: 'f' });
+    assert.equal(read.words[0].lemma, lemmaOf("l'école", 'f'));
+  }
+  const current = [{ id: 'x1', lang: 'xx', term: 'Kato', meaning: 'el gato', fields: {}, lemma: 'kato' }];
+  const read = wordsOfDoc({ schemaVersion: 3, words: current }, registryWith(french, fake));
+  assert.deepEqual(read, { version: 3, legacy: false, words: current });
+  assert.throws(() => wordsOfDoc({ schemaVersion: 3 }, languageRegistry));
+  assert.throws(() => wordsOfDoc(null, languageRegistry));
 });

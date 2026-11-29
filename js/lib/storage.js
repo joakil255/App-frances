@@ -21,15 +21,25 @@ export function toStorageError(error) {
   return new StorageError(isQuota ? 'quota' : 'unavailable', error);
 }
 
+// La forma base se recalcula siempre con las reglas del idioma de la palabra
+function withLemma(word, languages) {
+  const language = languages.get(word.lang);
+  return language ? { ...word, lemma: language.lemmaOf(word.term, word.fields) } : word;
+}
+
+// Documento de palabras ya leído → { version, legacy, words } con las palabras en el esquema 3.
+// Las versiones 1 (o sin versión) y 2 se convierten (fr → term, …) y se recalcula lemma. No guarda nada.
+// Lanza un error si el documento no tiene lista de palabras o una palabra no se puede convertir.
+export function wordsOfDoc(doc, languages) {
+  if (!doc || !Array.isArray(doc.words)) throw new Error('sin lista de palabras');
+  const version = doc.schemaVersion ?? 1;
+  const legacy = version === 1 || version === 2;
+  return { version, legacy, words: legacy ? doc.words.map((word) => withLemma(fromLegacyWord(word), languages)) : doc.words };
+}
+
 // languages = { get(code), codes() }: el registro de idiomas (js/lang)
 export function createWordStore(backend, { initialWords, languages, makeId = () => crypto.randomUUID(), now = () => new Date() }) {
   let words = [];
-
-  // La forma base se recalcula siempre con las reglas del idioma de la palabra
-  function withLemma(word) {
-    const language = languages.get(word.lang);
-    return language ? { ...word, lemma: language.lemmaOf(word.term, word.fields) } : word;
-  }
 
   function write(key, value) {
     try {
@@ -58,19 +68,13 @@ export function createWordStore(backend, { initialWords, languages, makeId = () 
 
       if (raw === null) {
         const stamp = now().toISOString();
-        persist(initialWords.map((word) => ({ ...withLemma(word), createdAt: stamp, updatedAt: stamp })));
+        persist(initialWords.map((word) => ({ ...withLemma(word, languages), createdAt: stamp, updatedAt: stamp })));
         return { words: [...words], corruptBackupKey: null, migrationError: null };
       }
 
-      let doc;
-      let version;
-      let migrated = null;
+      let read;
       try {
-        doc = JSON.parse(raw);
-        if (!doc || !Array.isArray(doc.words)) throw new Error('sin lista de palabras');
-        // Versión 1 (o sin versión) o 2: se renombran los campos (fr → term, …) y se recalcula lemma
-        version = doc.schemaVersion ?? 1;
-        if (version === 1 || version === 2) migrated = doc.words.map((word) => withLemma(fromLegacyWord(word)));
+        read = wordsOfDoc(JSON.parse(raw), languages);
       } catch {
         // Datos dañados: se copian intactos aparte y se empieza con la lista vacía
         const corruptBackupKey = `${STORAGE_KEY}-corrupt-${now().toISOString()}`;
@@ -79,8 +83,9 @@ export function createWordStore(backend, { initialWords, languages, makeId = () 
         return { words: [], corruptBackupKey, migrationError: null };
       }
 
-      if (!migrated) {
-        words = doc.words;
+      const { version, legacy, words: loaded } = read;
+      if (!legacy) {
+        words = loaded;
         return { words: [...words], corruptBackupKey: null, migrationError: null };
       }
 
@@ -89,11 +94,11 @@ export function createWordStore(backend, { initialWords, languages, makeId = () 
       let migrationError = null;
       try {
         write(`${STORAGE_KEY}-v${version}-${now().toISOString()}`, raw);
-        write(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, words: migrated }));
+        write(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, words: loaded }));
       } catch (error) {
         migrationError = error;
       }
-      words = migrated;
+      words = loaded;
       return { words: [...words], corruptBackupKey: null, migrationError };
     },
 
