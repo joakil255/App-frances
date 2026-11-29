@@ -183,6 +183,6 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
   render();
   studyStore.watchExternalChanges(window, render);
   wordStore.watchExternalChanges(window, render);
-  // app.js la llama al volver a la app y cuando cambian las frases
+  // main.js la llama al volver a la app y cuando cambian las frases
   return { refresh: render };
 }

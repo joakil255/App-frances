@@ -109,7 +109,7 @@ export function initLanguagePicker({ root = document, languages, active, inUse, 
       activeRadio.focus();
       return;
     }
-    // app.js mueve el foco al título al cambiar de pantalla; este oyente va después y lo pasa al selector
+    // main.js mueve el foco al título al cambiar de pantalla; este oyente va después y lo pasa al selector
     window.addEventListener('hashchange', () => activeRadio.focus(), { once: true });
     location.hash = target;
   });
