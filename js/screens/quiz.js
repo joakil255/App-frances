@@ -15,7 +15,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 // Caracteres y pinyin de la palabra («你好 · nǐ hǎo»); null si el idioma no tiene lectura o falta el pinyin
 export function quizReading(language, word) {
   if (!language.reading) return null;
-  const reading = word[language.reading.term];
+  const reading = word.fields?.[language.reading.term];
   return reading ? `${word.term} · ${reading}` : null;
 }
 
@@ -302,14 +302,14 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     else correctAnswer.setAttribute('lang', htmlLang);
     // Lectura (caracteres y pinyin), solo al responder en «Elegir»
     const reading = $('#quiz-reading');
-    const readingText = mode === 'choice' ? quizReading(language, word) : null;
-    reading.hidden = readingText === null;
-    if (readingText === null) reading.replaceChildren();
+    const pinyin = mode === 'choice' && quizReading(language, word) !== null ? word.fields[language.reading.term] : null;
+    reading.hidden = pinyin === null;
+    if (pinyin === null) reading.replaceChildren();
     else {
       reading.replaceChildren(
         textEl('span', word.term, { lang: htmlLang }),
         document.createTextNode(' · '),
-        textEl('span', word[language.reading.term], { lang: 'zh-Latn-pinyin' }),
+        textEl('span', pinyin, { lang: 'zh-Latn-pinyin' }),
       );
     }
     $('#quiz-feedback-listen').hidden = mode === 'choice' || voiceReady === false; // en (a) el altavoz está en la tarjeta

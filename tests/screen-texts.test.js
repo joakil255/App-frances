@@ -9,6 +9,7 @@ import { fake } from './helpers/fake-language.js';
 import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNote, genderFilterOptions, genderFilterValue, genderName, extraLines, wordMeta, readingOf, fieldPlacement } from '../js/screens/vocabulary.js';
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { chinese } from '../js/lang/zh.js';
+import { validateWord } from '../js/lib/words.js';
 import { quizTexts, feedbackTitle, quizReading } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -241,7 +242,9 @@ test('vocabStartText toma nivel y número del nombre del mazo', () => {
 });
 
 test('quizReading muestra caracteres y pinyin solo si el idioma tiene lectura', () => {
-  assert.equal(quizReading(chinese, { term: '你好', pinyin: 'nǐ hǎo' }), '你好 · nǐ hǎo');
+  // Palabra con la forma real guardada (el pinyin va dentro de fields)
+  const { word } = validateWord({ lang: 'zh', term: '你好', meaning: 'hola', fields: { pinyin: 'nǐ hǎo' } }, { language: chinese });
+  assert.equal(quizReading(chinese, word), '你好 · nǐ hǎo');
   assert.equal(quizReading(french, { term: 'le chat' }), null);
   assert.equal(quizReading(chinese, { term: '你好' }), null);
 });
