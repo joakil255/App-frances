@@ -2,7 +2,7 @@
 
 **Estado: Aprobado por el usuario el 2026-11-29**, con las dos marcas REVISAR conservadas tal como están escritas (ver «Decisiones»).
 
-Este documento es una propuesta de mazo inicial para el italiano. Este mazo ya fue aprobado (con tus correcciones) y se convirtió en el archivo `data/it-deck.json`; aparece en Palabras, con el italiano como idioma activo, como el botón «Añadir 20 palabras A1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
+Este documento recoge el mazo inicial de italiano, ya aprobado (con tus correcciones). Se convirtió en el archivo `data/it-deck.json`; aparece en Palabras, con el italiano como idioma activo, el botón «Añadir 20 palabras A1». Si cambias el número de palabras, el botón dirá el número real. Español de Chile, con «tú».
 
 Cómo leer las tablas:
 

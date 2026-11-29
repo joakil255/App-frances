@@ -146,10 +146,10 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 
 - **Cambiar de idioma:** Progreso › Datos y copia › Ajustes › «Idioma que estudias». Elige el idioma y toca **Cambiar idioma**: la app se recarga y vuelve a **Aprende**. No se borra nada.
 - **Cada teléfono el suyo:** el idioma que estudias se guarda en ese teléfono y no viaja en la copia de seguridad.
-- **Etiqueta en Aprende:** si ya usas más de un idioma, junto al título de Aprende aparece una etiqueta pequeña con el idioma activo («Idioma: …»); al tocarla vas a Progreso, donde está el selector.
-- **Reglas del italiano:** los sustantivos llevan artículo (*il, lo, la, l', i, gli, le, un, uno, una, un'*) y el género es masculino o femenino (o sin género). La voz es `it-IT` si el aparato la tiene.
+- **Etiqueta en Aprende:** si ya usas más de un idioma, junto al título de Aprende aparece el nombre del idioma activo con una flecha (por ejemplo «Italiano ›»). Los lectores de pantalla dicen «Idioma: Italiano. Cambiar idioma». Al tocarla vas a Progreso, donde está el selector.
+- **Reglas del italiano:** los sustantivos llevan artículo (*il, lo, la, l', i, gli, le, un, uno, una, un'*) y el género es masculino o femenino (o sin género). Al oír una palabra se usa la voz en italiano del teléfono, si la tiene.
 - **Mazo de italiano:** con el italiano activo, Palabras ofrece **Añadir 20 palabras A1** (en francés ofrece las 100 de A1). Antes de confirmar se muestra el resumen, igual que al importar.
-- **Solo en francés, por ahora:** **Construir frases**, **Leer** y **Conversar**. Con el italiano activo siguen visibles, pero al abrirlas dicen «Por ahora, solo en francés.» y un enlace para volver.
+- **Solo en francés, por ahora:** con el italiano activo, en Aprende no aparecen las lecciones de Construir frases (se ve «Las lecciones y las frases, por ahora, solo en francés.»), y en Practica **Leer** y **Conversar** se ven desactivadas con el aviso «Por ahora, solo en francés.». Si abres una de esas direcciones a mano, la pantalla muestra ese aviso y un enlace para volver.
 - **Progreso:** muestra una sección por cada idioma que usas. Con un solo idioma se ve como siempre.
 - **CSV en italiano:** columnas `italiano, espanol, ejemplo_italiano, ejemplo_espanol, genero`; solo `italiano` y `espanol` son obligatorias. `genero`: `m`, `f`, `masculino`, `femenino` o vacío.
 
@@ -532,6 +532,12 @@ js/lib/backup.js        copia de seguridad: armar, validar y restaurar (sin deja
 js/lib/messages.js      catálogo único de mensajes de error
 js/data/initial-words.js lista inicial de 60 palabras
 js/lib/deck.js          carga del mazo A1 opcional
+js/lang/it.js           reglas del italiano (artículos, género, columnas del CSV, mazo)
+js/lib/in-use.js        qué idiomas ya usas (para la etiqueta y Progreso)
+js/screens/language-picker.js selector «Idioma que estudias» y etiqueta de Aprende
+js/screens/french-only.js aviso «Por ahora, solo en francés.»
+js/screens/progress-section.js una sección de Progreso por idioma
+data/it-deck.json       mazo de 20 palabras A1 de italiano
 data/a1-deck.json       mazo de 100 palabras A1 (formato de exportación de la app)
 fonts/                  fuentes .woff2 y sus licencias (SIL OFL)
 icons/                  iconos de la app
