@@ -314,6 +314,11 @@ test('Ajustes de «Datos y copia» tiene el selector «Idioma que estudias», co
   assert.match(picker, /<div class="segmented" id="lang-options"><\/div>/);
   assert.ok(settings.indexOf('id="lang-picker"') < settings.indexOf('id="data-settings-open"'), 'el idioma va antes de «Ajustes del estudio»');
 });
+test('el selector de idioma tiene el botón «Cambiar idioma», desactivado hasta elegir otro idioma (R8)', () => {
+  const picker = html.match(/<fieldset class="field lang-picker" id="lang-picker">([\s\S]*?)<\/fieldset>/)?.[1] ?? '';
+  // Los radios solo eligen: el cambio (y la recarga) lo hace este botón, justo después del grupo
+  assert.match(picker, /<div class="segmented" id="lang-options"><\/div>\s*<button type="button" class="button button-secondary lang-switch" id="lang-switch" disabled>Cambiar idioma<\/button>/);
+});
 test('Ajustes tiene una zona de avisos (role="status") para cuando no se puede guardar el idioma', () => {
   const fold = html.match(/<details id="data-fold" class="fold">([\s\S]*?)<\/details>/)[1];
   const settings = fold.slice(fold.indexOf('<h3 class="fold-title">Ajustes</h3>'));

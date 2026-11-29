@@ -1321,6 +1321,9 @@ p.word-card-es { color: var(--text-muted); }
 .build-back .text-link { font-size: var(--size-base); } /* «‹ Aprende»: tamaño normal, como «‹ Practica» */
 /* Etiqueta del idioma junto a la placa de Aprende («Italiano ›»): enlace de texto, tamaño normal como «‹ Practica» */
 .lang-tag { margin-left: var(--space-2); vertical-align: middle; font-size: var(--size-base); }
+/* «Cambiar idioma»: desactivado mientras lo elegido es el idioma activo (apagado como «Repasar (0)») */
+.lang-switch { margin-top: var(--space-3); }
+.lang-switch:disabled { color: var(--text-muted); border-color: var(--divider); cursor: not-allowed; }
 
 .build-lesson { margin-top: var(--space-5); }
 .build-title { margin: var(--space-1) 0 0; font: 600 1.5625rem/1.2 var(--font-text); overflow-wrap: anywhere; }

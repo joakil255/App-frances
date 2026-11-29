@@ -1,5 +1,5 @@
 // Progreso › Datos y copia › Ajustes: «Idioma que estudias», y la etiqueta del idioma junto al título de Aprende.
-// Cambiar de idioma guarda la elección y recarga la app en Aprende; nunca borra datos.
+// Los radios solo eligen; el botón «Cambiar idioma» guarda la elección y recarga la app en Aprende. Nunca borra datos.
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
 
@@ -21,6 +21,25 @@ export function switchLanguage({ code, langPrefs, go, reload }) {
   return null;
 }
 
+// Lo elegido en el selector. Elegir no guarda nada; confirm() cambia de idioma (WCAG 3.2.2: elegir no recarga)
+export function createLanguageChoice({ active, langPrefs, go, reload }) {
+  let selected = active;
+  return {
+    selected: () => selected,
+    select(code) {
+      selected = code;
+    },
+    canSwitch: () => selected !== active,
+    // Devuelve el StorageError si no se pudo guardar; entonces lo elegido vuelve a ser el idioma activo
+    confirm() {
+      if (selected === active) return null;
+      const error = switchLanguage({ code: selected, langPrefs, go, reload });
+      if (error) selected = active;
+      return error;
+    },
+  };
+}
+
 function textEl(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -31,10 +50,16 @@ function textEl(tag, text) {
 export function initLanguagePicker({ root = document, languages, active, inUse, langPrefs, reload = () => location.reload(), notify }) {
   const options = root.querySelector('#lang-options');
   const notice = root.querySelector('#lang-notice');
+  const switchButton = root.querySelector('#lang-switch');
   const showNotice = notify ?? (({ title, text }) => {
     notice.replaceChildren(textEl('strong', title), textEl('span', ` ${text}`));
     notice.hidden = false;
   });
+  const clearNotice = () => {
+    notice.hidden = true;
+    notice.replaceChildren();
+  };
+  const choice = createLanguageChoice({ active, langPrefs, go: (hash) => { location.hash = hash; }, reload });
 
   // Un botón de opción con su etiqueta por idioma, con el activo marcado
   const radios = languages.map((language) => {
@@ -51,18 +76,22 @@ export function initLanguagePicker({ root = document, languages, active, inUse, 
   });
   const activeRadio = radios.find((radio) => radio.value === active);
 
+  // Los radios solo eligen; el botón se activa cuando lo elegido no es el idioma activo
   options.addEventListener('change', (event) => {
-    const error = switchLanguage({
-      code: event.target.value,
-      langPrefs,
-      go: (hash) => { location.hash = hash; },
-      reload,
-    });
+    choice.select(event.target.value);
+    switchButton.disabled = !choice.canSwitch();
+    clearNotice();
+  });
+
+  switchButton.addEventListener('click', () => {
+    const error = choice.confirm();
     if (!error) return;
-    // No se pudo guardar: se avisa y vuelve a quedar marcado el idioma de antes
+    // No se pudo guardar: aviso, vuelve a quedar marcado el idioma activo y el botón se apaga.
+    // El foco pasa a la opción marcada, porque un botón desactivado lo pierde.
     showNotice(storageMessage(error));
     activeRadio.checked = true;
-    if (options.contains(document.activeElement)) activeRadio.focus(); // el foco sigue a la opción marcada
+    switchButton.disabled = true;
+    activeRadio.focus();
   });
 
   // Etiqueta de Aprende: lleva a Progreso, abre «Datos y copia» y enfoca el idioma activo
