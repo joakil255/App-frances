@@ -1,6 +1,7 @@
 // Pantalla Quiz: elegir modo, preguntas con respuesta inmediata y resumen.
 // Es práctica: guarda cada respuesta en el historial, pero no cambia las tarjetas de Estudiar.
 // Todo texto del usuario va con textContent.
+import { wordsOfLang } from '../lib/words.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -28,7 +29,9 @@ function textEl(tag, text, { className, lang } = {}) {
   return node;
 }
 
-export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(), random = Math.random }) {
+export function initQuiz({ wordStore, studyStore, synth, language, now = () => new Date(), random = Math.random }) {
+  // Solo las palabras del idioma activo
+  const myWords = () => wordsOfLang(wordStore.getWords(), language.code);
   const notice = $('#quiz-notice');
   const start = $('#quiz-start');
   const question = $('#quiz-question');
@@ -74,14 +77,14 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
   // --- Inicio ---
   function renderStart() {
     session = null;
-    const noWords = wordStore.getWords().length === 0;
+    const noWords = myWords().length === 0;
     $('#quiz-empty').hidden = !noWords;
     $('#quiz-empty-actions').hidden = !noWords;
     // Sin palabras no hay modos que elegir
     for (const child of start.children) {
       if (child.id !== 'quiz-empty' && child.id !== 'quiz-empty-actions') child.hidden = noWords;
     }
-    const status = modeStatus({ words: wordStore.getWords(), hasVoice });
+    const status = modeStatus({ words: myWords(), hasVoice });
     for (const mode of MODES) {
       const button = $(`[data-mode="${mode}"]`, start);
       const reason = $(`#quiz-mode-${mode}-reason`);
@@ -120,7 +123,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
   // --- Preguntas ---
   function startQuiz(mode) {
-    const words = pickQuizWords({ words: wordStore.getWords(), cards: studyStore.getState().cards, mode, random });
+    const words = pickQuizWords({ words: myWords(), cards: studyStore.getState().cards, mode, random });
     if (words.length === 0) return;
     clearNotice();
     session = {
@@ -143,7 +146,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
     $('#quiz-prompt-label').textContent = PROMPT_LABELS[mode];
     prompt.hidden = mode === 'dictation';
-    prompt.textContent = mode === 'choice' ? word.fr : mode === 'write' ? word.es : '';
+    prompt.textContent = mode === 'choice' ? word.term : mode === 'write' ? word.meaning : '';
     if (mode === 'choice') prompt.setAttribute('lang', 'fr');
     else prompt.removeAttribute('lang');
     promptListen.hidden = mode !== 'choice';
@@ -151,7 +154,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
     optionsBox.hidden = mode !== 'choice';
     if (mode === 'choice') {
-      session.options = buildChoiceOptions({ word, words: wordStore.getWords(), random });
+      session.options = buildChoiceOptions({ word, words: myWords(), random });
       optionButtons.forEach((button, i) => {
         $('.quiz-option-text', button).textContent = session.options[i].text;
         $('.quiz-option-mark', button).textContent = '';
@@ -170,7 +173,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     if (mode === 'choice') card.focus();
     else input.focus(); // abre el teclado en pantalla
     // El dictado suena solo: siempre llega aquí tras un toque (Empezar o Siguiente)
-    if (mode === 'dictation') speakFrench(word.exampleFr);
+    if (mode === 'dictation') speakFrench(word.exampleTerm);
   }
 
   function setInputError(text) {
@@ -186,7 +189,7 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     const stamp = now();
     const { mode } = session;
     const entry = {
-      kind: 'quiz', at: stamp.toISOString(), date: localDate(stamp), wordId: currentWord().id,
+      kind: 'quiz', lang: language.code, at: stamp.toISOString(), date: localDate(stamp), wordId: currentWord().id,
       mode, correct: result.correct, accentOnly: result.accentOnly,
     };
     saving = true;
@@ -258,16 +261,16 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
     $('#quiz-feedback-listen').hidden = mode === 'choice'; // en (a) el altavoz está en la tarjeta
 
     const translation = $('#quiz-correct-translation');
-    translation.hidden = mode !== 'dictation' || !word.exampleEs;
-    translation.textContent = mode === 'dictation' ? word.exampleEs || '' : '';
+    translation.hidden = mode !== 'dictation' || !word.exampleMeaning;
+    translation.textContent = mode === 'dictation' ? word.exampleMeaning || '' : '';
 
     $('#quiz-typed').hidden = result.typed === null;
     $('#quiz-typed-text').textContent = result.typed ?? '';
 
     // Ejemplo: la frase y su traducción; en el dictado, la palabra (la frase ya es la respuesta)
     const example = $('#quiz-example');
-    const exampleFr = mode === 'dictation' ? word.fr : word.exampleFr;
-    const exampleEs = mode === 'dictation' ? word.es : word.exampleEs;
+    const exampleFr = mode === 'dictation' ? word.term : word.exampleTerm;
+    const exampleEs = mode === 'dictation' ? word.meaning : word.exampleMeaning;
     example.hidden = !exampleFr;
     $('#quiz-example-fr').textContent = exampleFr || '';
     $('#quiz-example-es').textContent = exampleEs || '';
@@ -287,8 +290,8 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
 
   // --- Resumen ---
   function failedItem({ word, mode, typed }) {
-    const questionText = { choice: word.fr, write: word.es, dictation: word.exampleFr }[mode];
-    const answerText = { choice: word.es, write: word.fr, dictation: word.exampleEs || word.fr }[mode];
+    const questionText = { choice: word.term, write: word.meaning, dictation: word.exampleTerm }[mode];
+    const answerText = { choice: word.meaning, write: word.term, dictation: word.exampleMeaning || word.term }[mode];
     const item = document.createElement('li');
     item.append(
       textEl('p', questionText, { className: 'quiz-failed-q', lang: mode === 'write' ? undefined : 'fr' }),
@@ -316,9 +319,9 @@ export function initQuiz({ wordStore, studyStore, synth, now = () => new Date(),
   });
 
   // --- Voz ---
-  promptListen.addEventListener('click', () => session && speakFrench(currentWord().fr));
+  promptListen.addEventListener('click', () => session && speakFrench(currentWord().term));
   for (const button of voiceButtons.querySelectorAll('[data-rate]')) {
-    button.addEventListener('click', () => session && speakFrench(currentWord().exampleFr, RATES[button.dataset.rate]));
+    button.addEventListener('click', () => session && speakFrench(currentWord().exampleTerm, RATES[button.dataset.rate]));
   }
   $('#quiz-feedback-listen').addEventListener('click', () => {
     const result = session?.results.at(-1);

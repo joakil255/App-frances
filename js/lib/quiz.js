@@ -13,7 +13,7 @@ export const MODE_MESSAGES = {
 };
 const CHOICE_COUNT = 4;
 
-const hasExample = (word) => String(word.exampleFr ?? '').trim() !== '';
+const hasExample = (word) => String(word.exampleTerm ?? '').trim() !== '';
 const ok = { available: true, reason: null };
 const blocked = (reason) => ({ available: false, reason });
 
@@ -31,7 +31,7 @@ function shuffle(list, random) {
 function distinctByTranslation(words) {
   const seen = new Set();
   return words.filter((w) => {
-    const key = normalizeAnswer(w.es);
+    const key = normalizeAnswer(w.meaning);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -66,16 +66,16 @@ export function pickQuizWords({ words, cards, mode, random, count = QUIZ_LENGTH 
 
 // La traducción correcta y 3 de otras palabras, sin textos repetidos, en orden al azar
 export function buildChoiceOptions({ word, words, random }) {
-  const correctKey = normalizeAnswer(word.es);
+  const correctKey = normalizeAnswer(word.meaning);
   const others = distinctByTranslation(words.filter((w) => w.id !== word.id))
-    .filter((w) => normalizeAnswer(w.es) !== correctKey);
+    .filter((w) => normalizeAnswer(w.meaning) !== correctKey);
   const distractors = shuffle(others, random).slice(0, CHOICE_COUNT - 1);
-  const options = [word, ...distractors].map((w) => ({ wordId: w.id, text: w.es, isCorrect: w.id === word.id }));
+  const options = [word, ...distractors].map((w) => ({ wordId: w.id, text: w.meaning, isCorrect: w.id === word.id }));
   return shuffle(options, random);
 }
 
 export function expectedAnswer(word, mode) {
-  return { choice: word.es, write: word.fr, dictation: word.exampleFr }[mode];
+  return { choice: word.meaning, write: word.term, dictation: word.exampleTerm }[mode];
 }
 
 export function summarizeQuiz(results) {

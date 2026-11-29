@@ -7,6 +7,8 @@ import {
 } from '../js/lib/stats.js';
 import { addDays } from '../js/lib/dates.js';
 import { newCard, review } from '../js/lib/scheduler.js';
+import { french } from '../js/lang/fr.js';
+import { fake } from './helpers/fake-language.js';
 
 // Historiales simulados: hoy = lunes 2026-11-23 salvo que se diga otra cosa
 const TODAY = '2026-11-23';
@@ -195,7 +197,7 @@ function card(wordId, direction, { interval = 0, box = 1, introducedOn = '2026-1
   };
 }
 const cardsOf = (...list) => Object.fromEntries(list.map((c) => [c.id, c]));
-const word = (id, fr, es = 'x') => ({ id, fr, es });
+const word = (id, term, meaning = 'x') => ({ id, lang: 'fr', term, meaning, fields: { gender: null } });
 
 test('M1–M2: SM-2 dominada desde 14 días de intervalo', () => {
   assert.equal(isCardMastered(card('w1', 'fr-es', { interval: 13 }), 'sm2'), false);
@@ -219,27 +221,27 @@ test('M6: algoritmo desconocido lanza error', () => {
 });
 
 test('W1: sin palabras', () => {
-  assert.deepEqual(wordStates({ words: [], cards: {}, algorithm: 'sm2' }),
+  assert.deepEqual(wordStates({ words: [], cards: {}, algorithm: 'sm2', language: french }),
     { new: 0, learning: 0, mastered: 0, masteredWords: [] });
 });
 
 test('W2: palabra sin tarjetas o con tarjeta sin introducir es nueva', () => {
   const words = [word('w1', 'le chat'), word('w2', 'la maison')];
   const cards = cardsOf(card('w2', 'fr-es', { interval: 20, introducedOn: null }));
-  const states = wordStates({ words, cards, algorithm: 'sm2' });
+  const states = wordStates({ words, cards, algorithm: 'sm2', language: french });
   assert.deepEqual([states.new, states.learning, states.mastered], [2, 0, 0]);
 });
 
 test('W3: una dirección dominada y la otra sin estudiar → dominada', () => {
   const words = [word('w1', 'le chat')];
-  const states = wordStates({ words, cards: cardsOf(card('w1', 'fr-es', { interval: 20 })), algorithm: 'sm2' });
+  const states = wordStates({ words, cards: cardsOf(card('w1', 'fr-es', { interval: 20 })), algorithm: 'sm2', language: french });
   assert.deepEqual([states.new, states.learning, states.mastered], [0, 0, 1]);
   assert.deepEqual(states.masteredWords, words);
 });
 
 test('W4: una dirección dominada y la otra no → en aprendizaje', () => {
   const cards = cardsOf(card('w1', 'fr-es', { interval: 20 }), card('w1', 'es-fr', { interval: 3 }));
-  const states = wordStates({ words: [word('w1', 'le chat')], cards, algorithm: 'sm2' });
+  const states = wordStates({ words: [word('w1', 'le chat')], cards, algorithm: 'sm2', language: french });
   assert.deepEqual([states.new, states.learning, states.mastered], [0, 1, 0]);
   assert.deepEqual(states.masteredWords, []);
 });
@@ -248,22 +250,37 @@ test('W5: las tarjetas de palabras borradas no cuentan y la suma es el total', (
   const words = [word('w1', 'le chat'), word('w2', 'la maison'), word('w3', "l'ami")];
   const cards = cardsOf(card('w1', 'fr-es', { interval: 20 }), card('w2', 'fr-es', { interval: 2 }),
     card('borrada', 'fr-es', { interval: 30 }));
-  const states = wordStates({ words, cards, algorithm: 'sm2' });
+  const states = wordStates({ words, cards, algorithm: 'sm2', language: french });
   assert.deepEqual([states.new, states.learning, states.mastered], [1, 1, 1]);
   assert.equal(states.new + states.learning + states.mastered, words.length);
   assert.deepEqual(states.masteredWords.map((w) => w.id), ['w1']);
 });
 
-const FIVE = ['le père', "l'élève", 'la maison', "l'école", "l'enfant"].map((fr, i) => word(`w${i}`, fr));
+const FIVE = ['le père', "l'élève", 'la maison', "l'école", "l'enfant"].map((term, i) => word(`w${i}`, term));
 
 test('W6: la lista de dominadas sigue el orden de Vocabulario (sin artículo, con acentos)', () => {
   const cards = cardsOf(...FIVE.map((w) => card(w.id, 'fr-es', { interval: 20, box: 4 })));
-  const states = wordStates({ words: FIVE, cards, algorithm: 'sm2' });
-  assert.deepEqual(states.masteredWords.map((w) => w.fr), ["l'école", "l'élève", "l'enfant", 'la maison', 'le père']);
+  const states = wordStates({ words: FIVE, cards, algorithm: 'sm2', language: french });
+  assert.deepEqual(states.masteredWords.map((w) => w.term), ["l'école", "l'élève", "l'enfant", 'la maison', 'le père']);
 });
 
 test('W7: con Leitner la misma lista en caja 4 no tiene dominadas', () => {
   const cards = cardsOf(...FIVE.map((w) => card(w.id, 'fr-es', { interval: 20, box: 4 })));
-  const states = wordStates({ words: FIVE, cards, algorithm: 'leitner' });
+  const states = wordStates({ words: FIVE, cards, algorithm: 'leitner', language: french });
   assert.deepEqual([states.new, states.learning, states.mastered], [0, 5, 0]);
+});
+
+// --- Etapa 18: tarjetas de cada idioma ---
+
+test('wordStates cuenta una palabra de otro idioma con sus tarjetas xx-es y es-xx', () => {
+  const other = { id: 'x1', lang: 'xx', term: 'uno', meaning: 'uno', fields: {} };
+  const learning = cardsOf(card('x1', 'xx-es', { interval: 20 }), card('x1', 'es-xx', { interval: 3 }));
+  const one = wordStates({ words: [other], cards: learning, algorithm: 'sm2', language: fake });
+  assert.deepEqual([one.new, one.learning, one.mastered], [0, 1, 0]);
+  const mastered = cardsOf(card('x1', 'xx-es', { interval: 20 }), card('x1', 'es-xx', { interval: 30 }));
+  const two = wordStates({ words: [other], cards: mastered, algorithm: 'sm2', language: fake });
+  assert.deepEqual([two.new, two.learning, two.mastered], [0, 0, 1]);
+  // Las tarjetas de francés no cuentan para una palabra de otro idioma
+  const frCards = wordStates({ words: [other], cards: cardsOf(card('x1', 'fr-es', { interval: 20 })), algorithm: 'sm2', language: fake });
+  assert.deepEqual([frCards.new, frCards.learning, frCards.mastered], [1, 0, 0]);
 });

@@ -1,6 +1,7 @@
 // Aprende: el repaso de hoy (acción principal y línea del día) y las lecciones en carrusel.
 // Todo se pinta con textContent. refresh() recalcula desde now(); refreshIfNewDay() solo si
 // cambió el día desde el último dibujo (al volver a la app pasada la medianoche).
+import { wordsOfLang } from '../lib/words.js';
 import { todayPlan } from '../lib/today.js';
 import { buildQueue } from '../lib/queue.js';
 import { countDueToday } from '../lib/build-review.js';
@@ -49,7 +50,7 @@ function scrollToCurrent(list) {
 }
 
 // getLessons(): las lecciones, o null si no se pudieron cargar (Aprende se crea cuando ya se sabe)
-export function initLearn({ wordStore, studyStore, buildStore, getLessons, now = () => new Date() }) {
+export function initLearn({ wordStore, studyStore, buildStore, getLessons, language, now = () => new Date() }) {
   const tile = $('#screen-learn .today');
   const notice = $('#learn-notice');
   const main = $('#today-main');
@@ -61,14 +62,14 @@ export function initLearn({ wordStore, studyStore, buildStore, getLessons, now =
   let renderedDay = null; // día del último dibujo
 
   function renderToday(lessons, today) {
-    const words = wordStore.getWords();
+    const words = wordsOfLang(wordStore.getWords(), language.code);
     const { cards, settings } = studyStore.getState();
     const build = buildStore.getState();
     const entries = lessons ?? [];
     const next = nextLesson(entries, build.progress);
     const plan = todayPlan({
       hasWords: words.length > 0,
-      wordsDue: buildQueue({ words, cards, settings, today }).length,
+      wordsDue: buildQueue({ words, cards, settings, today, lang: language.code }).length,
       // Sin lecciones todavía solo se cuentan las frases propias
       sentencesDue: countDueToday({ cards: build.cards, lessons: entries, algorithm: settings.algorithm, today }),
       lesson: next ? { id: next.id, number: lessonNumber(entries, next.id), title: next.lesson.title } : null,

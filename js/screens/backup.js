@@ -1,6 +1,8 @@
 // Progreso › Datos y copia: guardar o restaurar la copia de seguridad completa.
-// Restaurar reemplaza todo tras confirmar; después la app se recarga para leer los datos nuevos.
-import { buildBackup, backupFileName, readBackup, restoreBackup, restoreWarning, MAX_BACKUP_BYTES } from '../lib/backup.js';
+// Restaurar reemplaza, tras confirmar, los idiomas que trae la copia; después la app se recarga para leer los datos nuevos.
+import {
+  buildBackup, backupFileName, readBackup, restoreBackup, restoreWarning, langsOf, BackupConflictError, BACKUP_ERRORS, MAX_BACKUP_BYTES,
+} from '../lib/backup.js';
 import { MESSAGES, storageMessage, fileTooLarge, FILE_UNREADABLE } from '../lib/messages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -24,7 +26,8 @@ function textEl(tag, text) {
   return node;
 }
 
-export function initBackup({ wordStore, studyStore, textStore, buildStore, backend, now = () => new Date() }) {
+// languages: el registro de idiomas (js/lang)
+export function initBackup({ wordStore, studyStore, textStore, buildStore, backend, languages, now = () => new Date() }) {
   const notice = $('#data-notice');
   const status = $('#data-status');
   const fileInput = $('#backup-file');
@@ -53,7 +56,7 @@ export function initBackup({ wordStore, studyStore, textStore, buildStore, backe
     const { words, study, texts, build } = current();
     const text = buildBackup({ words, study, texts, build, now: now() });
     // Solo se descarga una copia que se pueda restaurar
-    if (readBackup(text).fatal) {
+    if (readBackup(text, languages).fatal) {
       showNotice(MESSAGES.backupUnverified);
       return;
     }
@@ -88,7 +91,7 @@ export function initBackup({ wordStore, studyStore, textStore, buildStore, backe
       showNotice({ title: MESSAGES.restoreFailed.title, text: FILE_UNREADABLE });
       return;
     }
-    const read = readBackup(text);
+    const read = readBackup(text, languages);
     if (read.fatal) {
       showNotice({ title: MESSAGES.restoreFailed.title, text: read.fatal });
       return;
@@ -96,9 +99,11 @@ export function initBackup({ wordStore, studyStore, textStore, buildStore, backe
     pending = read.backup;
     const { words, study, texts } = current();
     const mine = { words: words.length, cards: Object.keys(study.cards).length, answers: study.history.length, texts: read.backup.texts && texts.length };
+    // Idiomas guardados que la copia no trae: no se tocan
+    const keptLangs = langsOf({ words, study }).filter((code) => !read.backup.langs.includes(code));
     $('#restore-title').textContent = `¿Restaurar la copia del ${dayOf(read.summary.createdAt)}?`;
     $('.restore-text', dialog).textContent = `La copia tiene ${contents(read.summary)}.\n`
-      + `Tus datos actuales: ${contents(mine)}. ${restoreWarning(read.backup)}`;
+      + `Tus datos actuales: ${contents(mine)}. ${restoreWarning({ ...read.backup, keptLangs, languages })}`;
     confirmButton.disabled = false;
     dialog.showModal();
   });
@@ -116,10 +121,12 @@ export function initBackup({ wordStore, studyStore, textStore, buildStore, backe
     confirmButton.disabled = true; // un doble toque no restaura dos veces
     const { createdAt } = pending;
     try {
-      restoreBackup(backend, pending);
+      restoreBackup(backend, pending, languages);
     } catch (error) {
       dialog.close();
-      showNotice(storageMessage(error));
+      // Una palabra de la copia choca con una de otro idioma: no se escribió nada
+      showNotice(error instanceof BackupConflictError
+        ? { title: MESSAGES.restoreFailed.title, text: BACKUP_ERRORS.idClash } : storageMessage(error));
       return;
     }
     try {

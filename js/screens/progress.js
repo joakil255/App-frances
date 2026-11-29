@@ -1,6 +1,7 @@
 // Pantalla Progreso: racha, respuestas por día, acierto y palabras por estado.
 // Solo lee: todo se calcula con stats.js (y today.js para el objetivo) cada vez que se muestra.
 // Todo texto va con textContent.
+import { wordsOfLang } from '../lib/words.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
 import { storageMessage } from '../lib/messages.js';
@@ -78,16 +79,16 @@ function masteredItem(word) {
   const fr = document.createElement('span');
   fr.className = 'progress-mastered-fr';
   fr.lang = 'fr';
-  fr.textContent = word.fr;
+  fr.textContent = word.term;
   const es = document.createElement('span');
   es.className = 'progress-mastered-es';
-  es.textContent = word.es;
+  es.textContent = word.meaning;
   item.append(fr, es);
   return item;
 }
 
 // getLessons(): las lecciones, o null si no se pudieron cargar (igual que en Aprende)
-export async function initProgress({ wordStore, studyStore, buildStore, getLessons, now = () => new Date() }) {
+export async function initProgress({ wordStore, studyStore, buildStore, getLessons, language, now = () => new Date() }) {
   const notice = $('#progress-notice');
 
   function showNotice(title, text) {
@@ -144,7 +145,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     $('#progress-words-go-row').hidden = words.length > 0;
     $('#progress-words').hidden = words.length === 0;
     if (words.length === 0) return;
-    const states = wordStates({ words, cards, algorithm });
+    const states = wordStates({ words, cards, algorithm, language });
     const parts = { new: states.new, learning: states.learning, mastered: states.mastered };
     for (const [name, count] of Object.entries(parts)) {
       const segment = $(`.progress-states-bar .progress-state-${name}`);
@@ -166,7 +167,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     const { history, cards, settings } = studyStore.getState();
     const build = buildStore.getState();
     const goal = dailyGoal({
-      wordQueue: buildQueue({ words, cards, settings, today }),
+      wordQueue: buildQueue({ words, cards, settings, today, lang: language.code }),
       sentenceQueue: buildReviewQueue({ cards: build.cards, lessons: getLessons() ?? [], algorithm: settings.algorithm, today }),
       history,
       sentenceCards: build.cards,
@@ -189,7 +190,7 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
       renderDays(history, today);
       renderAccuracy(history, today);
     }
-    const words = wordStore.getWords();
+    const words = wordsOfLang(wordStore.getWords(), language.code);
     renderGoal(words, today);
     renderWords(words, cards, settings.algorithm);
   }

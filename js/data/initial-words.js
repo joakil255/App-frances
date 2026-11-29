@@ -2,8 +2,9 @@
 // se abre la app. Después son palabras del usuario (se pueden editar y borrar).
 // needsReview: true = REVISAR (traducción que depende del país o del momento).
 
-const w = (id, category, gender, fr, es, exampleFr, exampleEs, needsReview = false) => ({
-  id: `seed-${id}`, fr, es, exampleFr, exampleEs, category, gender, needsReview,
+// Palabras en el esquema 3 (francés); lemma lo calcula el almacén al sembrarlas
+const w = (id, category, gender, term, meaning, exampleTerm, exampleMeaning, needsReview = false) => ({
+  id: `seed-${id}`, lang: 'fr', term, meaning, exampleTerm, exampleMeaning, category, needsReview, fields: { gender },
 });
 
 export const INITIAL_WORDS = [

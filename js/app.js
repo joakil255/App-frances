@@ -4,6 +4,8 @@ import { SCREENS, resolveRoute, routeParam, tabFor, redirectFor } from './lib/ro
 import { watchForUpdates, applyUpdate } from './update.js';
 import { createWordStore } from './lib/storage.js';
 import { INITIAL_WORDS } from './data/initial-words.js';
+import { getLanguage, languageRegistry } from './lang/index.js';
+import { duplicateKey } from './lang/fr.js';
 import { initVocabulary } from './screens/vocabulary.js';
 import { createStudyStore } from './lib/study-storage.js';
 import { createTextStore } from './lib/texts.js';
@@ -16,6 +18,7 @@ import { initLearn } from './screens/learn.js';
 import { initPractice } from './screens/practice.js';
 import { createChatStore } from './lib/chat.js';
 import { initChat } from './screens/chat.js';
+import { createLangPrefs } from './lib/lang-prefs.js';
 import { createVoiceStore } from './lib/voice-settings.js';
 import { getRecognitionConstructor } from './lib/recognition.js';
 import { initChatVoice } from './screens/chat-voice.js';
@@ -117,7 +120,10 @@ function localStorageOrBlocked() {
 
 // Un solo almacenamiento para los almacenes y para restaurar la copia
 const backend = localStorageOrBlocked();
-const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS });
+const wordStore = createWordStore(backend, { initialWords: INITIAL_WORDS, languages: languageRegistry });
+// Idioma que se estudia en este teléfono (por ahora solo hay francés)
+const langPrefs = createLangPrefs(backend, { codes: languageRegistry.codes(), fallback: 'fr' });
+const language = getLanguage(langPrefs.load());
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 
 const studyStore = createStudyStore(backend);
@@ -136,28 +142,30 @@ const lessonsLoaded = loadLessons({ fetch: window.fetch.bind(window), lang: 'fr'
 initVocabulary({
   store: wordStore,
   synth,
+  language,
+  languages: languageRegistry,
   // Tras importar palabras, Progreso y Practica se vuelven a dibujar (pueden no existir aún)
   onWordsChanged: () => {
     progress?.refresh();
     practice?.refresh();
   },
 })
-  .then(() => initStudy({ wordStore, studyStore, synth }))
+  .then(() => initStudy({ wordStore, studyStore, synth, language }))
   .then((screen) => { study = screen; })
   .then(() => Promise.all([
-    initQuiz({ wordStore, studyStore, synth }),
+    initQuiz({ wordStore, studyStore, synth, language }),
     Promise.all([textsLoaded, buildLoaded]).then(() => {
-      initBackup({ wordStore, studyStore, textStore, buildStore, backend });
-      practice = initPractice({ wordStore, studyStore, textStore });
+      initBackup({ wordStore, studyStore, textStore, buildStore, backend, languages: languageRegistry });
+      practice = initPractice({ wordStore, studyStore, textStore, language });
       if (currentId === 'practice') practice.refresh();
     }),
     // Aprende se dibuja por primera vez cuando ya se sabe si hay lecciones: así no muestra un plan
     // provisional que cambia un momento después. Desde aquí, null significa «no se pudieron cargar».
     Promise.all([buildLoaded, lessonsLoaded]).then(([, lessons]) => {
-      learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons });
+      learn = initLearn({ wordStore, studyStore, buildStore, getLessons: () => lessons, language });
       if (currentId === 'learn') learn.refresh();
       // Progreso también espera a las lecciones: así no pinta un objetivo provisional
-      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons }).then((screen) => { progress = screen; });
+      return initProgress({ wordStore, studyStore, buildStore, getLessons: () => lessons, language }).then((screen) => { progress = screen; });
     }),
   ]));
 // Al volver a la app pasado el día, Aprende, Progreso, Practica y el resumen de Estudiar se recalculan (Aprende solo si cambió el día)
@@ -176,7 +184,8 @@ const chatStore = createChatStore(backend);
 // Tarjeta de las palabras de Claude: consulta (con caché), escuchar y guardar en el vocabulario
 const wordCard = initWordCard({
   wordStore,
-  cache: createLookupCache(backend),
+  // La consulta de palabras solo existe en francés: la caché usa su clave de duplicadas
+  cache: createLookupCache(backend, { wordKey: duplicateKey }),
   fetch: window.fetch.bind(window),
   isOnline,
   hostname: location.hostname,

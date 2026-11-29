@@ -1,7 +1,9 @@
 // Lógica de la consulta de palabras del chat: separar el texto, pedir la consulta,
 // buscar en el vocabulario y armar la palabra a guardar. Sin DOM.
 import { chatUrl, postJson } from './chat.js';
-import { duplicateKey, lemmaOf, normalizeText } from './words.js';
+import { normalizeText } from './words.js';
+// Excepción de la frontera: la consulta de palabras (capa 2) solo existe en francés
+import { duplicateKey, lemmaOf } from '../lang/fr.js';
 
 const MAX_EXAMPLE = 200;
 // Parte elidida que se quita de la palabra consultada («l'école» → «école»)
@@ -67,25 +69,25 @@ export async function resolveLookup({ cache, lang, word, sentence, isOnline, sen
 
 // La palabra del vocabulario con el mismo idioma y la misma forma base (o la misma escritura), o null.
 // Una forma base o una clave vacía nunca coincide.
-export function findInVocabulary(words, { lang, lemma, fr }) {
+export function findInVocabulary(words, { lang, lemma, term }) {
   const wantedLemma = lemmaOf(lemma, null);
-  const wantedKey = duplicateKey(fr);
+  const wantedKey = duplicateKey(term);
   return words.find((word) => word.lang === lang
-    && ((wantedLemma !== '' && word.lemma === wantedLemma) || (wantedKey !== '' && duplicateKey(word.fr) === wantedKey))) ?? null;
+    && ((wantedLemma !== '' && word.lemma === wantedLemma) || (wantedKey !== '' && duplicateKey(word.term) === wantedKey))) ?? null;
 }
 
-// Entrada para saveWord. El ejemplo va solo si la frase y su traducción caben en 200
+// Entrada para saveWord (esquema 3). El ejemplo va solo si la frase y su traducción caben en 200
 export function wordFromLookup(result, sentence, { category = 'Conversación', needsReview = false } = {}) {
-  const exampleFr = normalizeText(sentence);
-  const exampleEs = normalizeText(result.sentenceTranslation);
-  const fits = exampleFr.length <= MAX_EXAMPLE && exampleEs.length <= MAX_EXAMPLE;
+  const exampleTerm = normalizeText(sentence);
+  const exampleMeaning = normalizeText(result.sentenceTranslation);
+  const fits = exampleTerm.length <= MAX_EXAMPLE && exampleMeaning.length <= MAX_EXAMPLE;
   return {
     lang: 'fr',
-    fr: result.baseWithArticle,
-    es: result.lemmaTranslation,
-    gender: result.gender,
-    exampleFr: fits ? exampleFr : '',
-    exampleEs: fits ? exampleEs : '',
+    term: result.baseWithArticle,
+    meaning: result.lemmaTranslation,
+    fields: { gender: result.gender },
+    exampleTerm: fits ? exampleTerm : '',
+    exampleMeaning: fits ? exampleMeaning : '',
     category,
     needsReview,
   };

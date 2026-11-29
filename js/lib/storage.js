@@ -1,10 +1,10 @@
 // Capa de datos de las palabras. Hoy guarda en localStorage; todas las funciones
 // devuelven promesas, como haría IndexedDB, para poder cambiarlo sin tocar el resto.
 // Regla: primero se guarda y, solo si salió bien, cambia la lista en memoria.
-import { validateWord, upgradeWord } from './words.js';
+import { validateWord, fromLegacyWord } from './words.js';
 
 export const STORAGE_KEY = 'app-frances';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3; // palabras con term, meaning y fields
 
 export class StorageError extends Error {
   // code: 'quota' (no hay espacio) o 'unavailable' (el navegador no deja leer o guardar)
@@ -21,7 +21,24 @@ export function toStorageError(error) {
   return new StorageError(isQuota ? 'quota' : 'unavailable', error);
 }
 
-export function createWordStore(backend, { initialWords, makeId = () => crypto.randomUUID(), now = () => new Date() }) {
+// La forma base se recalcula siempre con las reglas del idioma de la palabra
+export function withLemma(word, languages) {
+  const language = languages.get(word.lang);
+  return language ? { ...word, lemma: language.lemmaOf(word.term, word.fields) } : word;
+}
+
+// Documento de palabras ya leído → { version, legacy, words } con las palabras en el esquema 3.
+// Las versiones 1 (o sin versión) y 2 se convierten (fr → term, …) y se recalcula lemma. No guarda nada.
+// Lanza un error si el documento no tiene lista de palabras o una palabra no se puede convertir.
+export function wordsOfDoc(doc, languages) {
+  if (!doc || !Array.isArray(doc.words)) throw new Error('sin lista de palabras');
+  const version = doc.schemaVersion ?? 1;
+  const legacy = version === 1 || version === 2;
+  return { version, legacy, words: legacy ? doc.words.map((word) => withLemma(fromLegacyWord(word), languages)) : doc.words };
+}
+
+// languages = { get(code), codes() }: el registro de idiomas (js/lang)
+export function createWordStore(backend, { initialWords, languages, makeId = () => crypto.randomUUID(), now = () => new Date() }) {
   let words = [];
 
   function write(key, value) {
@@ -51,17 +68,13 @@ export function createWordStore(backend, { initialWords, makeId = () => crypto.r
 
       if (raw === null) {
         const stamp = now().toISOString();
-        persist(initialWords.map((word) => ({ ...upgradeWord(word), createdAt: stamp, updatedAt: stamp })));
+        persist(initialWords.map((word) => ({ ...withLemma(word, languages), createdAt: stamp, updatedAt: stamp })));
         return { words: [...words], corruptBackupKey: null, migrationError: null };
       }
 
-      let doc;
-      let migrated = null;
+      let read;
       try {
-        doc = JSON.parse(raw);
-        if (!doc || !Array.isArray(doc.words)) throw new Error('sin lista de palabras');
-        // Versión 1 (o sin versión): se agregan lang y lemma a cada palabra
-        if ((doc.schemaVersion ?? 1) === 1) migrated = doc.words.map(upgradeWord);
+        read = wordsOfDoc(JSON.parse(raw), languages);
       } catch {
         // Datos dañados: se copian intactos aparte y se empieza con la lista vacía
         const corruptBackupKey = `${STORAGE_KEY}-corrupt-${now().toISOString()}`;
@@ -70,21 +83,22 @@ export function createWordStore(backend, { initialWords, makeId = () => crypto.r
         return { words: [], corruptBackupKey, migrationError: null };
       }
 
-      if (!migrated) {
-        words = doc.words;
+      const { version, legacy, words: loaded } = read;
+      if (!legacy) {
+        words = loaded;
         return { words: [...words], corruptBackupKey: null, migrationError: null };
       }
 
-      // Migración: primero la copia intacta de la v1, después la v2. Si algo falla, no se escribe
-      // nada más, lo guardado sigue en v1 y la app sigue con las palabras migradas solo en memoria.
+      // Migración: primero la copia intacta de la versión vieja, después la v3. Si algo falla, no se
+      // escribe nada más, lo guardado sigue como estaba y la app sigue con las palabras migradas solo en memoria.
       let migrationError = null;
       try {
-        write(`${STORAGE_KEY}-v1-${now().toISOString()}`, raw);
-        write(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, words: migrated }));
+        write(`${STORAGE_KEY}-v${version}-${now().toISOString()}`, raw);
+        write(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, words: loaded }));
       } catch (error) {
         migrationError = error;
       }
-      words = migrated;
+      words = loaded;
       return { words: [...words], corruptBackupKey: null, migrationError };
     },
 
@@ -94,7 +108,10 @@ export function createWordStore(backend, { initialWords, makeId = () => crypto.r
 
     // Crea (id = null) o edita una palabra. Devuelve { ok: true, word } o { ok: false, errors }.
     async saveWord(input, id = null) {
-      const { ok, errors, word } = validateWord(input, words, id);
+      // Al editar sin lang, la palabra sigue en su idioma
+      const code = input.lang ?? words.find((w) => w.id === id)?.lang;
+      const language = languages.get(code);
+      const { ok, errors, word } = validateWord(input, { language, existingWords: words, ownId: id });
       if (!ok) return { ok: false, errors };
 
       const stamp = now().toISOString();
@@ -105,7 +122,7 @@ export function createWordStore(backend, { initialWords, makeId = () => crypto.r
       }
 
       const existing = words.find((w) => w.id === id);
-      if (!existing) return { ok: false, errors: { fr: 'Esta palabra ya no está en tu lista.' } };
+      if (!existing) return { ok: false, errors: { term: 'Esta palabra ya no está en tu lista.' } };
       const updated = { ...existing, ...word, updatedAt: stamp };
       persist(words.map((w) => (w.id === id ? updated : w)));
       return { ok: true, word: updated };

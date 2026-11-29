@@ -1,6 +1,7 @@
 // Cola diaria de repaso: primero las vencidas, después las nuevas hasta el límite
-// y al final las falladas hoy («Otra vez»), para no repetirlas enseguida
-import { cardIdOf, dueOf } from './scheduler.js';
+// y al final las falladas hoy («Otra vez»), para no repetirlas enseguida.
+// Cada cola es de un idioma (lang): solo sus palabras, en la dirección que sale del ajuste.
+import { cardIdOf, dueOf, directionOf } from './scheduler.js';
 
 const item = (wordId, direction, isNew) => ({ cardId: cardIdOf(wordId, direction), wordId, direction, isNew });
 
@@ -11,11 +12,11 @@ const failedOn = (card, today) => card.sm2.interval === 0 && card.sm2.due === to
 
 // Tarjetas ya estudiadas de palabras que existen, vencidas hasta «date», ordenadas
 // por fecha y, a igual fecha, por último repaso (las falladas hace poco al final)
-function dueCards({ words, cards, settings, date }) {
+function dueCards({ words, cards, algorithm, direction, date }) {
   const due = [];
   for (const word of words) {
-    const card = cards[cardIdOf(word.id, settings.direction)];
-    const cardDue = card ? dueOf(card, settings.algorithm) : null;
+    const card = cards[cardIdOf(word.id, direction)];
+    const cardDue = card ? dueOf(card, algorithm) : null;
     if (cardDue !== null && cardDue <= date) due.push({ card, due: cardDue });
   }
   const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -23,12 +24,19 @@ function dueCards({ words, cards, settings, date }) {
   return due.map(({ card }) => card);
 }
 
-export function buildQueue({ words, cards, settings, today }) {
-  const { direction, newPerDay } = settings;
-  const due = dueCards({ words, cards, settings, date: today });
+// Palabras del idioma y dirección de sus tarjetas
+const scopeOf = ({ words, settings, lang }) => ({
+  words: words.filter((word) => word.lang === lang),
+  direction: directionOf(lang, settings.direction),
+});
+
+export function buildQueue({ words: allWords, cards, settings, today, lang }) {
+  const { words, direction } = scopeOf({ words: allWords, settings, lang });
+  const { newPerDay } = settings;
+  const due = dueCards({ words, cards, algorithm: settings.algorithm, direction, date: today });
   const queue = due.filter((card) => !failedOn(card, today)).map((card) => item(card.wordId, direction, false));
 
-  // Las nuevas presentadas hoy (en esta dirección) gastan el límite diario
+  // Las nuevas presentadas hoy (en esta dirección, que lleva el idioma) gastan el límite diario
   const introducedToday = Object.values(cards)
     .filter((card) => card.direction === direction && card.introducedOn === today).length;
   let room = Math.max(0, newPerDay - introducedToday);
@@ -45,6 +53,7 @@ export function buildQueue({ words, cards, settings, today }) {
 }
 
 // Cuántos repasos (no nuevas) vencen hasta «date» (por ejemplo, mañana)
-export function countDueOn({ words, cards, settings, date }) {
-  return dueCards({ words, cards, settings, date }).length;
+export function countDueOn({ words: allWords, cards, settings, date, lang }) {
+  const { words, direction } = scopeOf({ words: allWords, settings, lang });
+  return dueCards({ words, cards, algorithm: settings.algorithm, direction, date }).length;
 }

@@ -5,7 +5,8 @@ import {
 } from '../js/lib/lookup.js';
 import { PRODUCTION_CHAT_URL } from '../js/lib/chat.js';
 import { createLookupCache } from '../js/lib/lookup-cache.js';
-import { validateWord, lemmaOf } from '../js/lib/words.js';
+import { validateWord } from '../js/lib/words.js';
+import { french, lemmaOf, duplicateKey } from '../js/lang/fr.js';
 
 class MemoryStorage {
   constructor() {
@@ -177,28 +178,28 @@ test('resolveLookup guarda en la caché lo que llega; un error no guarda', async
 });
 
 const VOCAB = [
-  { id: '1', lang: 'fr', fr: 'manger', lemma: 'manger', gender: null },
-  { id: '2', lang: 'fr', fr: "l'école", lemma: 'école', gender: 'f' },
-  { id: '3', lang: 'fr', fr: 'un peu', lemma: 'un peu', gender: null },
+  { id: '1', lang: 'fr', term: 'manger', lemma: 'manger', fields: { gender: null } },
+  { id: '2', lang: 'fr', term: "l'école", lemma: 'école', fields: { gender: 'f' } },
+  { id: '3', lang: 'fr', term: 'un peu', lemma: 'un peu', fields: { gender: null } },
 ];
 
 test('findInVocabulary encuentra por forma base o por la palabra', () => {
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'manger', fr: 'manges' }).id, '1');
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'école', fr: 'école' }).id, '2');
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'École', fr: 'ÉCOLE' }).id, '2');
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'xyz', fr: "l’école" }).id, '2');
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'xyz', fr: 'un peu' }).id, '3');
-  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'chat', fr: 'chat' }), null);
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'manger', term: 'manges' }).id, '1');
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'école', term: 'école' }).id, '2');
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'École', term: 'ÉCOLE' }).id, '2');
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'xyz', term: "l’école" }).id, '2');
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'xyz', term: 'un peu' }).id, '3');
+  assert.equal(findInVocabulary(VOCAB, { lang: 'fr', lemma: 'chat', term: 'chat' }), null);
 });
 
 test('findInVocabulary no mezcla idiomas', () => {
-  assert.equal(findInVocabulary(VOCAB, { lang: 'en', lemma: 'manger', fr: 'manger' }), null);
+  assert.equal(findInVocabulary(VOCAB, { lang: 'en', lemma: 'manger', term: 'manger' }), null);
 });
 
 test('findInVocabulary nunca coincide con una forma base o clave vacía', () => {
-  const odd = [{ id: '9', lang: 'fr', fr: "l'", lemma: '', gender: 'f' }, { id: '8', lang: 'fr', fr: '', lemma: '', gender: null }];
-  assert.equal(findInVocabulary(odd, { lang: 'fr', lemma: '', fr: '' }), null);
-  assert.equal(findInVocabulary(odd, { lang: 'fr', lemma: lemmaOf("l'", 'f'), fr: ' ' }), null);
+  const odd = [{ id: '9', lang: 'fr', term: "l'", lemma: '', fields: { gender: 'f' } }, { id: '8', lang: 'fr', term: '', lemma: '', fields: { gender: null } }];
+  assert.equal(findInVocabulary(odd, { lang: 'fr', lemma: '', term: '' }), null);
+  assert.equal(findInVocabulary(odd, { lang: 'fr', lemma: lemmaOf("l'", 'f'), term: ' ' }), null);
 });
 
 const LOOKED = {
@@ -209,29 +210,29 @@ const LOOKED = {
 test('wordFromLookup con frase corta incluye el ejemplo y pasa validateWord', () => {
   const entry = wordFromLookup(LOOKED, 'Tu manges.');
   assert.deepEqual(entry, {
-    lang: 'fr', fr: 'manger', es: 'comer', gender: null,
-    exampleFr: 'Tu manges.', exampleEs: 'Tú comes.', category: 'Conversación', needsReview: false,
+    lang: 'fr', term: 'manger', meaning: 'comer', fields: { gender: null },
+    exampleTerm: 'Tu manges.', exampleMeaning: 'Tú comes.', category: 'Conversación', needsReview: false,
   });
-  assert.equal(validateWord(entry, []).ok, true);
+  assert.equal(validateWord(entry, { language: french }).ok, true);
 });
 
 test('wordFromLookup sin ejemplo si alguna de las dos pasa de 200', () => {
   const long = 'a'.repeat(201);
   for (const [sentence, translation] of [[long, 'ok'], ['ok', long]]) {
     const entry = wordFromLookup({ ...LOOKED, sentenceTranslation: translation }, sentence);
-    assert.equal(entry.exampleFr, '');
-    assert.equal(entry.exampleEs, '');
-    assert.equal(validateWord(entry, []).ok, true);
+    assert.equal(entry.exampleTerm, '');
+    assert.equal(entry.exampleMeaning, '');
+    assert.equal(validateWord(entry, { language: french }).ok, true);
   }
   const edge = wordFromLookup({ ...LOOKED, sentenceTranslation: 'b'.repeat(200) }, 'a'.repeat(200));
-  assert.equal(edge.exampleFr.length, 200);
+  assert.equal(edge.exampleTerm.length, 200);
 });
 
 test('wordFromLookup con sustantivo: lleva género y artículo', () => {
   const entry = wordFromLookup({ ...LOOKED, lemma: 'école', baseWithArticle: "l'école", gender: 'f', lemmaTranslation: 'escuela' }, 'Elle aime l’école.');
-  assert.equal(entry.fr, "l'école");
-  assert.equal(entry.gender, 'f');
-  assert.equal(validateWord(entry, []).ok, true);
+  assert.equal(entry.term, "l'école");
+  assert.equal(entry.fields.gender, 'f');
+  assert.equal(validateWord(entry, { language: french }).ok, true);
 });
 
 test('isSavedToken: por la palabra misma o por el lemma en caché', () => {
@@ -245,14 +246,14 @@ test('isSavedToken: por la palabra misma o por el lemma en caché', () => {
 });
 
 test('isSavedToken nunca coincide con una forma base vacía', () => {
-  const odd = [{ id: '9', lang: 'fr', fr: "l'", lemma: '', gender: 'f' }];
+  const odd = [{ id: '9', lang: 'fr', term: "l'", lemma: '', fields: { gender: 'f' } }];
   assert.equal(isSavedToken(odd, { peek: () => null }, 'fr', '', 's'), false);
   assert.equal(isSavedToken(odd, { peek: () => ({ lemma: '' }) }, 'fr', "'", 's'), false);
 });
 
 test('isSavedToken no escribe nada en el almacenamiento', () => {
   const backend = new MemoryStorage();
-  const cache = createLookupCache(backend, { now: () => 1 });
+  const cache = createLookupCache(backend, { wordKey: duplicateKey, now: () => 1 });
   cache.set('fr', 'manges', 's', { lemma: 'manger' });
   backend.writes = 0;
   assert.equal(isSavedToken(VOCAB, cache, 'fr', 'manges', 's'), true);
@@ -272,7 +273,7 @@ test('wordFromLookup con opciones de lectura: categoría Lectura y por revisar',
   const entry = wordFromLookup(LOOKED, 'Tu manges.', { category: 'Lectura', needsReview: true });
   assert.equal(entry.category, 'Lectura');
   assert.equal(entry.needsReview, true);
-  assert.equal(validateWord(entry).ok, true);
+  assert.equal(validateWord(entry, { language: french }).ok, true);
 });
 
 test('wordFromLookup sin opciones sigue en Conversación y sin revisar', () => {

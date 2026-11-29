@@ -1,5 +1,5 @@
 import { ProviderError } from './errors.js';
-import { lemmaOf } from '../../js/lib/words.js';
+import { lemmaOf } from '../../js/lang/fr.js';
 
 const FIELDS = ['contextTranslation', 'lemma', 'lemmaTranslation', 'partOfSpeech', 'gender', 'baseWithArticle', 'sentenceTranslation'];
 const PARTS_OF_SPEECH = [

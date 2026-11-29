@@ -2,7 +2,7 @@
 // Usan la fecha guardada en cada respuesta («date»), nunca la recalculan desde «at»,
 // para que un cambio de zona horaria no borre ni duplique días. «today» llega como parámetro.
 import { addDays } from './dates.js';
-import { LEITNER_DAYS, cardIdOf } from './scheduler.js';
+import { LEITNER_DAYS, cardIdOf, directionsOf } from './scheduler.js';
 import { sortWords } from './words.js';
 
 export const PROGRESS_DAYS = 14;
@@ -86,8 +86,6 @@ export function chartSummary(counts) {
 
 // ---- Estado de las palabras ----
 
-const DIRECTIONS = ['fr-es', 'es-fr'];
-
 // Dominada: su próximo repaso queda a 14 días o más del último, con el algoritmo elegido
 export function isCardMastered(card, algorithm) {
   if (algorithm === 'sm2') return card.sm2.interval >= MASTERED_DAYS;
@@ -97,10 +95,12 @@ export function isCardMastered(card, algorithm) {
 
 // Nueva: ninguna tarjeta estudiada. Dominada: todas sus tarjetas estudiadas dominadas.
 // En aprendizaje: el resto. Solo cuentan las palabras que siguen en la lista.
-export function wordStates({ words, cards, algorithm }) {
+// language: el idioma de las palabras, para ordenar las dominadas como en Vocabulario.
+export function wordStates({ words, cards, algorithm, language }) {
   const states = { new: 0, learning: 0, mastered: 0, masteredWords: [] };
   for (const word of words) {
-    const studied = DIRECTIONS.map((direction) => cards[cardIdOf(word.id, direction)])
+    // Las dos direcciones del idioma de la palabra (fr-es y es-fr en francés)
+    const studied = directionsOf(word.lang).map((direction) => cards[cardIdOf(word.id, direction)])
       .filter((card) => card && card.introducedOn !== null);
     if (studied.length === 0) {
       states.new += 1;
@@ -111,6 +111,6 @@ export function wordStates({ words, cards, algorithm }) {
       states.learning += 1;
     }
   }
-  states.masteredWords = sortWords(states.masteredWords);
+  states.masteredWords = sortWords(states.masteredWords, language);
   return states;
 }

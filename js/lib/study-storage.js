@@ -1,19 +1,42 @@
 // Almacén del estudio: tarjetas, historial de repasos y ajustes, en su propia clave.
 // Mismas reglas que las palabras: primero se guarda y, si salió bien, cambia la memoria.
 import { toStorageError } from './storage.js';
+import { DIRECTION_SETTINGS, langOfDirection } from './scheduler.js';
 
 export const STUDY_KEY = 'app-frances-study';
 const SCHEMA_VERSION = 1;
-export const DEFAULT_SETTINGS = Object.freeze({ algorithm: 'sm2', direction: 'fr-es', newPerDay: 10, requireAccents: false });
+export const DEFAULT_SETTINGS = Object.freeze({ algorithm: 'sm2', direction: 'to-es', newPerDay: 10, requireAccents: false });
 const ALGORITHMS = ['sm2', 'leitner'];
-const DIRECTIONS = ['fr-es', 'es-fr'];
+// En memoria la dirección es genérica (to-es / from-es), pero se guarda como 'fr-es' / 'es-fr':
+// así una pestaña abierta con la versión anterior de la app sigue leyendo el estudio y no lo da por dañado
+const GENERIC_OF_STORED = { 'fr-es': 'to-es', 'es-fr': 'from-es' };
+const STORED_OF_GENERIC = { 'to-es': 'fr-es', 'from-es': 'es-fr' };
+
+const withDirection = (settings, map) => (Object.hasOwn(map, settings.direction)
+  ? { ...settings, direction: map[settings.direction] } : { ...settings });
+
+// Ajustes guardados → memoria: solo cambia la dirección; el resto queda igual (lo valida validateSettings)
+export function migrateSettings(stored) {
+  return withDirection(stored, GENERIC_OF_STORED);
+}
+
+// Ajustes en memoria → como se guardan
+export function toStoredSettings(settings) {
+  return withDirection(settings, STORED_OF_GENERIC);
+}
+
+// Idioma de una entrada del historial: las antiguas no lo guardan (las del quiz eran de francés).
+// Una entrada que no es objeto (historial raro de una copia) cuenta como francés.
+export function langOfEntry(entry) {
+  return entry?.lang ?? langOfDirection(entry?.direction) ?? 'fr';
+}
 
 // Devuelve { ok, errors, settings }; newPerDay puede llegar como texto del formulario.
 // requireAccents (del quiz) falta en los datos guardados antes de la Etapa 4: vale false.
 export function validateSettings(input) {
   const errors = {};
   if (!ALGORITHMS.includes(input.algorithm)) errors.algorithm = 'Elige un algoritmo.';
-  if (!DIRECTIONS.includes(input.direction)) errors.direction = 'Elige una dirección.';
+  if (!DIRECTION_SETTINGS.includes(input.direction)) errors.direction = 'Elige una dirección.';
   const text = String(input.newPerDay ?? '').trim();
   const newPerDay = Number(text);
   if (!/^\d+$/.test(text) || newPerDay > 100) errors.newPerDay = 'Escribe un número entero entre 0 y 100.';
@@ -43,7 +66,7 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
 
   // Guarda todo el estado en una sola escritura; si falla, la memoria no cambia
   function persist(next) {
-    write(STUDY_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...next }));
+    write(STUDY_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...next, settings: toStoredSettings(next.settings) }));
     state = next;
   }
 
@@ -70,6 +93,10 @@ export function createStudyStore(backend, { now = () => new Date() } = {}) {
         doc = JSON.parse(raw);
       } catch {
         doc = null;
+      }
+      // La dirección guardada se pasa a la genérica ANTES de validar: si no, parecería dañada
+      if (doc && typeof doc === 'object' && doc.settings && typeof doc.settings === 'object') {
+        doc = { ...doc, settings: migrateSettings(doc.settings) };
       }
       if (isValidDoc(doc)) {
         state = { cards: doc.cards, history: doc.history, settings: validateSettings(doc.settings).settings };
