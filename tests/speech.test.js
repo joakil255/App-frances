@@ -191,3 +191,29 @@ test('pickVoice con la base de un alterno (cmn) acepta cmn-TW como no exacta', (
   const tw = voice('T', 'cmn-TW');
   assert.deepEqual(pickVoice([tw], 'zh-CN', zhOptions), { voice: tw, exact: false });
 });
+
+// Android puede describir la voz con la escritura: «zh_CN-#Hans», «zh_CN_#Hans»
+test('pickVoice: zh_CN-#Hans (Android) es la voz exacta de zh-CN', () => {
+  const hans = voice('Hans', 'zh_CN-#Hans');
+  assert.deepEqual(pickVoice([voice('TW', 'zh-TW'), hans], 'zh-CN', zhOptions), { voice: hans, exact: true });
+  const underscore = voice('Hans2', 'zh_CN_#Hans');
+  assert.deepEqual(pickVoice([underscore], 'zh-CN', zhOptions), { voice: underscore, exact: true });
+});
+
+test('pickVoice: zh-Hans-CN (con escritura) también es exacta', () => {
+  const hansCn = voice('HansCN', 'zh-Hans-CN');
+  assert.deepEqual(pickVoice([hansCn], 'zh-CN', zhOptions), { voice: hansCn, exact: true });
+});
+
+test('pickVoice: el cantonés con escritura (zh-Hant-HK, yue_HK-#Hant) nunca se elige', () => {
+  assert.equal(pickVoice([voice('A', 'zh-Hant-HK'), voice('B', 'yue_HK-#Hant'), voice('C', 'zh_HK_#Hant')], 'zh-CN', zhOptions), null);
+});
+
+test('pickVoice: fr_FR, it_IT y de-DE siguen igual', () => {
+  const fr = voice('Fr', 'fr_FR');
+  assert.deepEqual(pickVoice([fr], 'fr-FR'), { voice: fr, exact: true });
+  const ch = voice('Ch', 'it-CH');
+  assert.deepEqual(pickVoice([ch], 'it-IT'), { voice: ch, exact: false });
+  const de = voice('De', 'de-DE');
+  assert.deepEqual(pickVoice([de], 'de-DE'), { voice: de, exact: true });
+});

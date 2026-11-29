@@ -2,18 +2,23 @@
 
 export const RATES = { normal: 1, slow: 0.6 };
 
-// Android escribe «fr_FR»; el estándar, «fr-FR»
-const langOf = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
+// Forma comparable de una etiqueta de idioma: Android escribe «fr_FR» o «zh_CN-#Hans»; el estándar, «fr-FR» o
+// «zh-Hans-CN». Se pasa a guiones y minúsculas, se quita «#» y se ignora la escritura (Hans, Hant…): «zh-cn».
+function normalizeLang(tag) {
+  return String(tag || '').toLowerCase().replace(/[_#]/g, (c) => (c === '_' ? '-' : ''))
+    .split('-').filter((part) => part && !/^[a-z]{4}$/.test(part)).join('-');
+}
+const langOf = (voice) => normalizeLang(voice.lang);
 
 // Elige la mejor voz del idioma (voiceLang, p. ej. «it-IT»): región exacta y local, luego región exacta,
 // luego un alterno (p. ej. «cmn-CN», cuenta como exacta), luego otra región del mismo idioma.
 // avoid: prefijos de «lang» que nunca se eligen (p. ej. «zh-HK» y «yue»: cantonés).
 // Devuelve { voice, exact } (exact = es la región pedida) o null si no hay ninguna.
 export function pickVoice(allVoices, voiceLang, { avoid = [], alternates = [] } = {}) {
-  const banned = avoid.map((prefix) => prefix.toLowerCase());
+  const banned = avoid.map(normalizeLang);
   const voices = allVoices.filter((v) => !banned.some((prefix) => langOf(v).startsWith(prefix)));
-  const wanted = voiceLang.toLowerCase();
-  const alt = alternates.map((a) => a.toLowerCase());
+  const wanted = normalizeLang(voiceLang);
+  const alt = alternates.map(normalizeLang);
   const exactLocal = voices.find((v) => langOf(v) === wanted && v.localService);
   const exact = exactLocal || voices.find((v) => langOf(v) === wanted)
     || voices.find((v) => alt.includes(langOf(v)));
