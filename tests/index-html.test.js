@@ -263,13 +263,9 @@ test('Progreso tiene el acierto de Estudiar y Quiz', () => {
   }
 });
 
-// Etapa 18: las secciones por idioma las arma progress.js; en el HTML queda el contenedor
+// Etapa 18: las secciones por idioma las arma progress-section.js (probado en progress-section.test.js); en el HTML queda el contenedor
 test('Progreso tiene «Tus palabras» y un contenedor para una sección por idioma', () => {
   assert.match(progress, /<h2[^>]*>Tus palabras<\/h2>\s*(<!--[\s\S]*?-->\s*)?<div id="progress-languages"><\/div>/);
-  const script = readFileSync(new URL('../js/screens/progress.js', import.meta.url), 'utf8');
-  for (const piece of ['progress-states-bar', 'progress-states', 'progress-details', 'progress-mastered-list', 'Ir a Palabras', '#/vocabulario']) {
-    assert.ok(script.includes(piece), `progress.js no pinta ${piece}`);
-  }
 });
 
 test('Progreso empieza con el objetivo de hoy, con su texto y el trayecto decorativo', () => {

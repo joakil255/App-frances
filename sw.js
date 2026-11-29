@@ -69,6 +69,7 @@ const PRECACHE_URLS = [
   'js/screens/study.js',
   'js/screens/quiz.js',
   'js/screens/progress.js',
+  'js/screens/progress-section.js',
   'js/screens/backup.js',
   'js/screens/language-picker.js',
   'js/screens/french-only.js',

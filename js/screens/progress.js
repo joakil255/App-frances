@@ -2,6 +2,7 @@
 // Solo lee: todo se calcula con stats.js (y today.js para el objetivo) cada vez que se muestra.
 // Todo texto va con textContent.
 import { wordsOfLang } from '../lib/words.js';
+import { languageSection, EMPTY_RATE, RATE_DETAIL } from './progress-section.js';
 import { languageRegistry } from '../lang/index.js';
 import { resolveRoute } from '../lib/router.js';
 import { StorageError } from '../lib/storage.js';
@@ -14,7 +15,6 @@ import { studiedDates, streak, dailyCounts, accuracy, dayLabel, chartSummary, pr
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const tableDate = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Medidas del gráfico en unidades del viewBox (escala al ancho disponible)
@@ -25,15 +25,6 @@ const BASELINE = 100;
 const TRACK_Y = 112;
 const LABEL_Y = 138;
 const HEIGHT = 146;
-
-const EMPTY_RATE = {
-  study: 'Todavía no estudiaste en los últimos 30 días.',
-  quiz: 'Todavía no hiciste ningún quiz en los últimos 30 días.',
-};
-const RATE_DETAIL = {
-  study: 'de acierto en Estudiar (30 días)',
-  quiz: 'de acierto en los últimos 30 días.',
-};
 
 function svgEl(tag, attributes, text) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -73,19 +64,6 @@ function tableRow(date, count, today) {
     row.append(cell);
   }
   return row;
-}
-
-function masteredItem(word) {
-  const item = document.createElement('li');
-  const fr = document.createElement('span');
-  fr.className = 'progress-mastered-fr';
-  fr.lang = word.lang;
-  fr.textContent = word.term;
-  const es = document.createElement('span');
-  es.className = 'progress-mastered-es';
-  es.textContent = word.meaning;
-  item.append(fr, es);
-  return item;
 }
 
 // getLessons(): las lecciones, o null si no se pudieron cargar (igual que en Aprende)
@@ -143,70 +121,13 @@ export async function initProgress({ wordStore, studyStore, buildStore, getLesso
     $('#progress-quiz').hidden = multiple;
   }
 
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  // Estados, dominadas y (con varios idiomas) acierto del quiz de un idioma
-  function languageSection({ title, states, rates }, total, showQuiz) {
-    const box = element('div');
-    if (title) box.append(element('h3', 'progress-language', title));
-    if (total === 0) {
-      const link = element('a', 'button button-secondary', 'Ir a Palabras');
-      link.href = '#/vocabulario';
-      box.append(element('p', 'progress-words-empty', 'Añade palabras en Palabras para empezar.'));
-      box.append(element('p', 'progress-words-go-row'));
-      box.lastChild.append(link);
-    } else {
-      const bar = element('div', 'progress-states-bar');
-      bar.setAttribute('aria-hidden', 'true');
-      const list = element('ul', 'progress-states');
-      const labels = {
-        new: plural(states.new, 'nueva', 'nuevas'),
-        learning: `${states.learning} en aprendizaje`,
-        mastered: plural(states.mastered, 'dominada', 'dominadas'),
-      };
-      for (const name of ['new', 'learning', 'mastered']) {
-        const segment = element('span', `progress-state-${name}`);
-        segment.style.flexBasis = `${(states[name] * 100) / total}%`;
-        segment.hidden = states[name] === 0;
-        bar.append(segment);
-        const swatch = element('span', `progress-swatch progress-state-${name}`);
-        swatch.setAttribute('aria-hidden', 'true');
-        const item = element('li');
-        item.append(swatch, element('span', '', labels[name]));
-        list.append(item);
-      }
-      box.append(bar, list);
-      const count = states.mastered;
-      if (count > 0) {
-        const details = element('details', 'progress-details');
-        details.append(element('summary', '', count === 1 ? 'Ver la palabra dominada' : `Ver las ${count} palabras dominadas`));
-        const items = element('ul', 'progress-mastered-list');
-        items.append(...states.masteredWords.map(masteredItem));
-        details.append(items);
-        box.append(details);
-      } else {
-        box.append(element('p', 'hint', 'Cuando repases una palabra y su próximo repaso quede a 14 días o más, aparecerá aquí.'));
-      }
-    }
-    if (showQuiz) {
-      const { percent } = rates.quiz;
-      box.append(element('p', 'hint', percent === null ? EMPTY_RATE.quiz : `En el Quiz, ${percent}\u00A0% ${RATE_DETAIL.quiz}`));
-    }
-    return box;
-  }
-
   function renderLanguages(words, history, cards, algorithm, today) {
     const codes = getInUse() ?? [language.code]; // null hasta que cargan los almacenes
     const sections = progressSections({ inUse: codes, words, cards, history, algorithm, today, languages: languageRegistry });
     const multiple = sections.length > 1;
     $('#progress-languages').replaceChildren(...sections.map((section) => {
       const total = wordsOfLang(words, section.code).length;
-      return languageSection(section, total, multiple);
+      return languageSection(document, section, total, multiple);
     }));
     return multiple;
   }
