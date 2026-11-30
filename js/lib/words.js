@@ -85,7 +85,8 @@ export function sortWords(words, language) {
 
 // category: 'all', '' (sin categoría) o un nombre. gender: 'all', 'm', 'f' o 'none' (mira fields.gender).
 export function filterWords(words, { query = '', category = 'all', gender = 'all' } = {}, language) {
-  const q = searchKey(query);
+  // El idioma puede preparar la consulta (el chino pasa «ni3» a «nǐ»)
+  const q = searchKey(language.normalizeQuery?.(query) ?? query);
   const matches = words.filter((word) => {
     const wordGender = word.fields?.gender;
     if (category !== 'all' && (word.category || '') !== category) return false;

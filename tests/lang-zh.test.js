@@ -26,7 +26,8 @@ test('metadatos y contrato del chino', () => {
   assert.deepEqual(chinese.reading, { term: 'pinyin', example: 'examplePinyin' });
   assert.equal(chinese.termLabel, 'Caracteres');
   assert.equal(chinese.searchLabel, 'Buscar por caracteres, pinyin o español');
-  assert.deepEqual(chinese.quizModes, ['choice']);
+  // El chino ya no limita los modos del Quiz
+  assert.equal(chinese.quizModes, undefined);
   assert.deepEqual(chinese.voiceAvoid, ['zh-HK', 'zh-MO', 'yue']);
   assert.deepEqual(chinese.voiceAlternates, ['cmn-CN', 'cmn-Hans-CN']);
   assert.deepEqual(chinese.formFields, [
@@ -36,8 +37,10 @@ test('metadatos y contrato del chino', () => {
   assert.deepEqual(chinese.formHints, { accent: 'el tono' });
   assert.equal(chinese.exactLabel, 'Exigir tonos');
   assert.equal(chinese.exactHelp, 'Si no los exiges, «ni hao» por «nǐ hǎo» cuenta como acierto, con un aviso.');
-  assert.equal(chinese.checkAnswer, checkAnswer);
-  for (const hook of ['normalizeTerm', 'normalizeExample', 'cleanFields', 'validateFields', 'lemmaOf', 'duplicateKey', 'sortKey', 'searchTexts']) {
+  // El chino compara pinyin con su propia función
+  assert.notEqual(chinese.checkAnswer, checkAnswer);
+  for (const hook of ['normalizeTerm', 'normalizeExample', 'cleanFields', 'validateFields', 'lemmaOf', 'duplicateKey', 'sortKey', 'searchTexts',
+    'checkAnswer', 'quizExpected', 'dictationText', 'normalizeQuery']) {
     assert.equal(typeof chinese[hook], 'function', hook);
   }
 });
@@ -82,6 +85,22 @@ test('toToneMarks convierte los números a marcas', () => {
   assert.equal(toToneMarks(''), '');
 });
 
+test('toToneMarks: la ü tras j, q, x, y se escribe u', () => {
+  const cases = [
+    ['qv4', 'qù'],
+    ['jv1', 'jū'],
+    ['xv2', 'xú'],
+    ['yv3', 'yǔ'],
+    ['qu:4', 'qù'],
+    ['qü4', 'qù'],
+    ['Qv4', 'Qù'],
+    ['xue2', 'xué'],
+    ['lv4', 'lǜ'],
+    ['nv3', 'nǚ'],
+  ];
+  for (const [input, expected] of cases) assert.equal(toToneMarks(input), expected, input);
+});
+
 test('stripTones quita las marcas de tono y conserva la ü', () => {
   assert.equal(stripTones('nǐ hǎo'), 'ni hao');
   assert.equal(stripTones('lǜ'), 'lü');
@@ -98,6 +117,7 @@ test('validateWord: palabras válidas', () => {
   const thanks = check(word('谢谢', 'xie4xie5'));
   assert.deepEqual(thanks.errors, {});
   assert.equal(thanks.word.fields.pinyin, 'xièxie');
+  assert.equal(check(word('去', 'qv4')).word.fields.pinyin, 'qù');
   const example = check(word('好', 'hao3', {
     exampleTerm: '我很好。', exampleMeaning: 'Estoy bien.', fields: { pinyin: 'hao3', examplePinyin: 'Wo3 hen3 hao3.' },
   }));
@@ -176,4 +196,63 @@ test('orden por pinyin sin tonos y luego por tono', () => {
   assert.deepEqual(sortWords(pair, chinese).map((w) => w.term), ['爱', '你好']);
   assert.equal(chinese.sortKey('你好', { pinyin: 'nǐ hǎo' }), 'nihao 33');
   assert.equal(chinese.sortKey('谢谢', { pinyin: 'xièxie' }), 'xiexie 45');
+});
+
+test('checkAnswer del chino compara el pinyin', () => {
+  const T = { requireAccents: false };
+  const E = { requireAccents: true };
+  const ok = { correct: true, accentOnly: false };
+  const wrong = { correct: false, accentOnly: false };
+  const tone = { correct: true, accentOnly: true, formHint: 'accent' };
+  const cases = [
+    ['nǐ hǎo', 'nǐ hǎo', E, ok],
+    ['ni3 hao3', 'nǐ hǎo', E, ok],
+    ['Ni3Hao3', 'nǐ hǎo', E, ok],
+    ['nǐhǎo', 'nǐ hǎo', E, ok],
+    ['ni hao', 'nǐ hǎo', T, tone],
+    ['ni hao', 'nǐ hǎo', E, { correct: false, accentOnly: true, formHint: 'accent' }],
+    ['ni2 hao3', 'nǐ hǎo', T, tone],
+    ['ni3 hao', 'nǐ hǎo', T, tone],
+    ['wo3 hao3', 'nǐ hǎo', T, wrong],
+    ['', 'nǐ hǎo', T, wrong],
+    ['   ', 'nǐ hǎo', T, wrong],
+    ['lv4', 'lǜ', E, ok],
+    ['lu:4', 'lǜ', E, ok],
+    ['lu4', 'lǜ', T, wrong],
+    ['qu4', 'qù', E, ok],
+    ['qü4', 'qù', E, ok],
+    ["xi'an1", "xī'ān", T, tone],
+    ['ni3 hao3!', 'nǐ hǎo', E, ok],
+    ['xī-ān', "xī'ān", E, ok],
+  ];
+  for (const [typed, expected, options, result] of cases) {
+    assert.deepEqual(chinese.checkAnswer(typed, expected, options), result, `${typed} / ${expected}`);
+  }
+  // Una ü descompuesta (NFD) cuenta igual
+  assert.deepEqual(chinese.checkAnswer('lu' + String.fromCharCode(0x308, 0x300), 'lǜ', E), ok);
+});
+
+test('búsqueda con números de tono', () => {
+  const words = [check({ ...word('你好', 'nǐ hǎo'), meaning: 'hola' }).word, check({ ...word('谢谢', 'xièxie'), meaning: 'gracias' }).word];
+  for (const query of ['hao3', 'ni3', 'ni3 hao3', 'Ni3Hao3']) {
+    assert.deepEqual(filterWords(words, { query }, chinese).map((w) => w.term), ['你好'], query);
+  }
+  assert.equal(chinese.normalizeQuery('ni3 hao3'), 'nǐ hǎo');
+  assert.equal(chinese.normalizeQuery(''), '');
+});
+
+test('ganchos del Quiz en chino', () => {
+  const w = check({ ...word('你好', 'ni3 hao3'), meaning: 'hola' }).word;
+  assert.equal(chinese.quizExpected(w, 'write'), w.fields.pinyin);
+  assert.equal(chinese.quizExpected(w, 'dictation'), 'nǐ hǎo');
+  assert.equal(chinese.dictationText(w), w.term);
+  assert.equal(chinese.dictationNeedsExample, false);
+  assert.deepEqual(chinese.choiceDirections, ['to-es', 'from-es']);
+  assert.deepEqual(chinese.quizTexts, {
+    choiceMode: 'Ves caracteres o un significado y eliges la respuesta.',
+    writeName: 'Escribir el pinyin',
+    writeMode: 'Ves el significado y escribes el pinyin con tonos.',
+    dictationMode: 'Oyes una palabra en chino y escribes su pinyin.',
+    answerLabel: 'Escribe el pinyin (puedes usar números: ni3 hao3)',
+  });
 });
