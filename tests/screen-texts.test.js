@@ -116,6 +116,7 @@ test('con francés, los textos del quiz son idénticos a los de hoy', () => {
       dictation: 'Oyes una frase en francés y la escribes.',
     },
     listen: 'Oír en francés',
+    listenExample: 'Oír el ejemplo en francés',
     exactLabel: 'Exigir acentos',
     exactHelp: 'Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.',
   });
@@ -267,6 +268,7 @@ test('quizTexts del chino: los modos y la etiqueta del campo salen del idioma', 
     answer: { write: t.answerLabel, dictation: t.answerLabel },
     modes: { choice: t.choiceMode, writeName: t.writeName, write: t.writeMode, dictation: t.dictationMode },
     listen: 'Oír en chino',
+    listenExample: 'Oír el ejemplo en chino',
     exactLabel: 'Exigir tonos',
     exactHelp: chinese.exactHelp,
   });
@@ -402,4 +404,16 @@ test('el quiz no pisa el lang del pinyin y oculta el ajuste sin lectura o sin pa
   const hide = quiz.indexOf("$('#quiz-pinyin-setting').hidden = noWords || !language.reading;");
   assert.ok(loop !== -1 && hide > loop, 'el ajuste se oculta después del bucle que muestra los hijos');
   assert.match(readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), /initQuiz\(\{[^}]*\bbackend\b/);
+});
+
+test('el altavoz del ejemplo nombra el idioma en su etiqueta', () => {
+  const names = [[french, 'francés'], [italian, 'italiano'], [german, 'alemán'], [chinese, 'chino']];
+  for (const [language, name] of names) assert.equal(quizTexts(language).listenExample, `Oír el ejemplo en ${name}`);
+});
+
+test('el altavoz del ejemplo lee el texto visible, se oculta sin voz y no responde ni avanza', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /exampleListen\.setAttribute\('aria-label', texts\.listenExample\)/);
+  assert.match(quiz, /exampleListen\.hidden = voiceReady === false;/);
+  assert.match(quiz, /exampleListen\.addEventListener\('click', \(\) => speakWord\(\$\('#quiz-example-fr'\)\.textContent\)\);/);
 });

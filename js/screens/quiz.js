@@ -54,6 +54,7 @@ export function quizTexts({ name, exactLabel, exactHelp, quizTexts: own = {} }) 
       dictation: own.dictationMode ?? `Oyes una frase en ${lower} y la escribes.`,
     },
     listen: `Oír en ${lower}`,
+    listenExample: `Oír el ejemplo en ${lower}`,
     exactLabel,
     exactHelp,
   };
@@ -97,6 +98,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, backend, now 
   const prompt = $('#quiz-prompt');
   const promptListen = $('#quiz-prompt-listen');
   const voiceButtons = $('#quiz-voice');
+  const exampleListen = $('#quiz-example-listen');
   const optionsBox = $('#quiz-options');
   const optionButtons = [...optionsBox.querySelectorAll('.quiz-option')];
   const form = $('#quiz-answer-form');
@@ -113,6 +115,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, backend, now 
   $('.quiz-mode-text', modeButton('write')).textContent = texts.modes.write;
   $('.quiz-mode-text', modeButton('dictation')).textContent = texts.modes.dictation;
   for (const button of [promptListen, $('#quiz-feedback-listen')]) button.setAttribute('aria-label', texts.listen);
+  exampleListen.setAttribute('aria-label', texts.listenExample);
   $('label[for=quiz-require-accents]').textContent = texts.exactLabel;
   $('#quiz-accents-help').textContent = texts.exactHelp;
   for (const node of question.querySelectorAll('[lang]:not([lang="zh-Latn-pinyin"])')) node.setAttribute('lang', htmlLang);
@@ -427,6 +430,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, backend, now 
     $('#quiz-example-fr').textContent = exampleFr || '';
     fillReading($('#quiz-example-reading'), exampleReading(language, word));
     $('#quiz-example-es').textContent = exampleEs || '';
+    exampleListen.hidden = voiceReady === false;
 
     const isLast = session.index === session.words.length - 1;
     $('#quiz-next').textContent = isLast ? 'Ver resumen' : 'Siguiente';
@@ -483,6 +487,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, backend, now 
   for (const button of voiceButtons.querySelectorAll('[data-rate]')) {
     button.addEventListener('click', () => session && speakWord(dictationText(currentWord(), language), RATES[button.dataset.rate]));
   }
+  // Lee exactamente lo que se ve (la frase o, en el dictado de idiomas sin lectura, la palabra)
+  exampleListen.addEventListener('click', () => speakWord($('#quiz-example-fr').textContent));
   $('#quiz-feedback-listen').addEventListener('click', () => {
     const result = session?.results.at(-1);
     // Lee la palabra (en el dictado, lo mismo que se dictó)

@@ -250,6 +250,14 @@ test('«No lo sé» va antes que «Comprobar» en el HTML, y el orden no se camb
   }
 });
 
+test('el ejemplo del quiz tiene su altavoz, como el de Estudiar', () => {
+  const line = quiz.match(/<div class="quiz-example-line">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  assert.match(line, /<p id="quiz-example-fr"/);
+  assert.match(line, /<button type="button" class="listen-button" id="quiz-example-listen" data-listen-example aria-label="Oír el ejemplo en francés">/);
+  const icon = (text) => text.match(/<svg[\s\S]*?<\/svg>/)?.[0];
+  assert.equal(icon(line), icon(html.slice(html.indexOf('data-listen-example'))));
+});
+
 test('Conversar tiene un enlace para saltar al mensaje, antes del registro', () => {
   const link = chat.indexOf('href="#chat-message"');
   assert.ok(link !== -1, 'falta el enlace a #chat-message');

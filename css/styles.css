@@ -703,6 +703,8 @@ main {
 .quiz-example { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--divider); }
 .quiz-example p { margin: 0; overflow-wrap: anywhere; }
 #quiz-example-reading { color: var(--text-muted); }
+.quiz-example-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.quiz-example-line p { min-width: 0; }
 .quiz-next { width: 100%; margin-top: var(--space-4); }
 
 .quiz-summary-title { margin: 0 0 var(--space-3); font: 700 1.3rem/1.2 var(--font-sign); }
