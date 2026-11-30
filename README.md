@@ -164,7 +164,7 @@ Si al hacer doble clic todo aparece en una sola columna: en Excel ve a **Datos �
 
 ### Chino (mandarín): leer y pronunciar
 
-En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona está aquí. Como con el italiano y el alemán, Aprende (lecciones), Leer y Conversar siguen solo en francés y lo avisan; en el Quiz, dos modos dicen «Llega pronto en chino.».
+En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona está aquí. Como con el italiano y el alemán, Aprende (lecciones), Leer y Conversar siguen solo en francés y lo avisan; el Quiz ya funciona en chino con sus tres modos.
 
 - **Caracteres:** la palabra se escribe en caracteres, **sin espacios** (si pones espacios, la app los quita). El formulario la llama «Caracteres».
 - **Pinyin (obligatorio):** es cómo se lee. Puedes escribirlo con tonos (*nǐ hǎo*) o con números: `ni3 hao3` se guarda como *nǐ hǎo* y `lv4` como *lǜ*. El `5`, o ningún número, es el tono neutro.
@@ -173,7 +173,15 @@ En esta entrega el chino sirve para **leer y pronunciar**. Lo que ya funciona es
 - **Orden:** la lista va por pinyin y, si es el mismo, por tono (del 1 al 4 y al final el neutro). En la lista y en la ficha de cada palabra se ve su pinyin.
 - **Estudiar:** con la dirección chino → español, el anverso de la tarjeta muestra **solo los caracteres**; con español → chino, el anverso es la palabra en español. Al mostrar la respuesta aparece el pinyin debajo, junto con el español y el ejemplo.
 - **Voz:** al oír una palabra se usa la voz en chino de China (`zh-CN`) **si el teléfono la tiene**. Nunca se usa una voz en cantonés. Si solo hay una voz de Taiwán (`zh-TW`), se usa como última opción, aunque no sea la pedida.
-- **Quiz:** por ahora solo funciona **Opción múltiple**, y al responder muestra los caracteres y el pinyin. **Escribir en chino** y **Dictado** dicen «Llega pronto en chino.». La casilla de exigir tonos no aparece.
+- **Quiz:** tiene tres modos.
+  - **Opción múltiple:** mezcla al azar dos direcciones: ves los caracteres y eliges el significado, o ves el significado y eliges los caracteres. En esta segunda, al responder aparece el pinyin debajo de cada opción.
+  - **Escribir el pinyin:** ves el significado y escribes el pinyin.
+  - **Dictado:** oyes la palabra y escribes su pinyin. No necesita frase de ejemplo, pero sí una voz en chino en el teléfono.
+- **Qué cuenta como correcto en el Quiz:** puedes escribir con números de tono (`ni3 hao3`). Los espacios, el apóstrofo y las mayúsculas o minúsculas no importan. Si solo te falla el tono, ves «Correcto, pero ojo con el tono»; con la casilla **Exigir tonos** marcada, cuenta como error y ves «Solo te falló el tono». «Exigir tonos» es la misma casilla que «Exigir acentos» de los otros idiomas.
+- **La ü tras j, q, x, y:** en pinyin se escribe u (`qv4` se convierte en *qù*). Con l y n sí se conserva (`lv4` es *lǜ*).
+- **Límite del dictado:** cuando hay dos terceros tonos seguidos, la voz dice el primero como segundo (你好 suena «ní hǎo»). La app pide el tono escrito, así que si escribes lo que oyes verás el aviso del tono.
+- **Resumen del Quiz:** al final, cada palabra fallada se muestra así: «你好 · nǐ hǎo — hola».
+- **Buscar con números de tono:** en Palabras también puedes buscar con números (`ni3`, `hao3`).
 - **CSV en chino:** columnas `chino, espanol, ejemplo_chino, ejemplo_espanol, categoria, pinyin, ejemplo_pinyin, revisar`; solo `chino` y `espanol` son obligatorias en el archivo, pero cada fila necesita su `pinyin` (y `ejemplo_pinyin` si trae ejemplo); si falta, esa fila se marca con error.
 - **Mazo:** con el chino activo, Palabras ofrece **Añadir 20 palabras HSK 1**, con el resumen antes de confirmar. El archivo es `data/zh-deck.json`.
 
