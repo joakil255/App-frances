@@ -180,6 +180,7 @@ En esta entrega el chino sirve para **leer, pronunciar y practicar el pinyin** (
 - **Qué cuenta como correcto en el Quiz:** puedes escribir con números de tono (`ni3 hao3`). Los espacios, el apóstrofo, los guiones, la puntuación y las mayúsculas o minúsculas no importan. Si solo te falla el tono, ves «Correcto, pero ojo con el tono»; con la casilla **Exigir tonos** marcada, cuenta como error y ves «Solo te falló el tono». «Exigir tonos» es la misma casilla que «Exigir acentos» de los otros idiomas.
 - **La ü tras j, q, x, y:** en pinyin se escribe u (`qv4` se convierte en *qù*). Con l y n sí se conserva (`lv4` es *lǜ*).
 - **Límite del dictado:** cuando hay dos terceros tonos seguidos, la voz puede decir el primero como segundo (你好 suena «ní hǎo»); depende de la voz del teléfono. La app pide el tono escrito, así que si escribes lo que oyes verás el aviso del tono.
+- **Pinyin en la pregunta:** en el inicio del Quiz, **Mostrar pinyin en la pregunta** tiene dos opciones: **Siempre** (la de partida) y **Después de responder**. Vale para la pregunta de opción múltiple de caracteres a español. En el dictado y al escribir el pinyin nunca se ve antes de responder, porque es la respuesta. El ajuste se guarda en este teléfono y no entra en la copia de seguridad. En la respuesta, la frase de ejemplo lleva debajo su pinyin.
 - **Resumen del Quiz:** al final, cada palabra fallada ocupa dos líneas: la lectura «你好 · nǐ hǎo» y, debajo, el significado.
 - **Buscar con números de tono:** en Palabras también puedes buscar con números (`ni3`, `hao3`).
 - **CSV en chino:** columnas `chino, espanol, ejemplo_chino, ejemplo_espanol, categoria, pinyin, ejemplo_pinyin, revisar`; solo `chino` y `espanol` son obligatorias en el archivo, pero cada fila necesita su `pinyin` (y `ejemplo_pinyin` si trae ejemplo); si falta, esa fila se marca con error.
@@ -236,7 +237,7 @@ Elige un modo; cada quiz tiene hasta **10 preguntas**, primero de palabras que y
 - **Sin marcar** (al principio): «ete» por «été» cuenta como acierto, con el aviso «Correcto, pero ojo con el acento».
 - **Marcada:** cuenta como fallo, con el aviso «Solo te falló el acento».
 
-Escribir «oe» en lugar de «œ» cuenta como error de acento. Si no sabes la respuesta, pulsa **No lo sé**: cuenta como fallada y ves la correcta. Al final ves cuántas acertaste y la lista de las falladas.
+Escribir «oe» en lugar de «œ» cuenta como error de acento. Si no sabes la respuesta, pulsa **No lo sé** (a la izquierda de **Comprobar**): cuenta como fallada y ves la correcta. Junto a la frase de ejemplo de la respuesta, un altavoz lee lo que ves (si el teléfono tiene voz del idioma). Al final ves cuántas acertaste y la lista de las falladas.
 
 ## Progreso
 
@@ -474,6 +475,9 @@ En el teléfono (app instalada), marca cada punto:
 - [ ] **Escribir en francés:** al aparecer la pregunta se abre el teclado y **el campo no queda tapado**; la primera letra **no** sale en mayúscula; las letras con acento se escriben manteniendo pulsada la letra (é, è, ç…).
 - [ ] Pulsa **Comprobar** con el campo vacío: aparece «Escribe tu respuesta o pulsa «No lo sé».» y no cuenta.
 - [ ] Escribe una palabra con acento sin el acento («l'ecole»): «Correcto, pero ojo con el acento». Marca **Exigir acentos**, empieza otro quiz y repítelo: «Solo te falló el acento».
+- [ ] En la respuesta, el altavoz junto al ejemplo lee lo que ves; si algo estaba sonando, se corta.
+- [ ] En el modo de escribir, **No lo sé** está a la izquierda y **Comprobar** a la derecha.
+- [ ] Con chino: en opción múltiple, de caracteres a español, se ve el pinyin; con **Después de responder** aparece solo al contestar. No se ve antes de responder en el dictado ni al escribir. Cierra y abre la app: el ajuste se recuerda.
 - [ ] **Dictado:** la frase suena sola al aparecer; **Oír** y **Oír lento** la repiten. Escribirla sin comas ni signos cuenta como acierto.
 - [ ] Al final: «Acertaste N de M» y la lista de falladas con lo que escribiste. **Otro quiz** vuelve al inicio.
 - [ ] Haz un quiz y después mira Estudiar: los números «para repasar» y «nuevas» **no** cambian por el quiz.
@@ -482,7 +486,7 @@ En el teléfono (app instalada), marca cada punto:
 En el computador:
 
 - [ ] Escribe la respuesta y pulsa `Intro` para comprobar; `Tab` hasta **Siguiente** e `Intro` para seguir.
-- [ ] A 1280 px, **Comprobar** y **No lo sé** están en una fila y todo se lee bien en tema claro y oscuro.
+- [ ] A 1280 px, **No lo sé** y **Comprobar** están en una fila y todo se lee bien en tema claro y oscuro.
 
 ### 9. Progreso en el celular y en el computador
 
@@ -563,6 +567,7 @@ js/lib/queue.js         cola diaria: vencidas y nuevas hasta el límite
 js/lib/study-storage.js progreso del estudio, historial (Estudiar y Quiz) y ajustes (localStorage)
 js/lib/answer-check.js  comprobar respuestas escritas (mayúsculas, espacios, acentos…)
 js/lib/quiz.js          modos del quiz, elección de palabras y opciones
+js/lib/quiz-prefs.js    ajuste del pinyin del Quiz (se guarda en este teléfono)
 js/lib/stats.js         estadísticas de Progreso (racha, días, acierto y estado de las palabras)
 js/lib/today.js        plan del día de Aprende (acción, línea del día) y objetivo de Progreso
 js/lib/practice.js     cifras de las baldosas de Practica
