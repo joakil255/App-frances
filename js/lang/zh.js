@@ -24,8 +24,8 @@ const INVALID_PINYIN = 'El pinyin solo lleva letras, tonos (ā á ǎ à o 1 a 5)
 function markSyllable(syllable) {
   const tone = Number(syllable.slice(-1));
   let letters = syllable.slice(0, -1).replace(/u:/g, 'ü').replace(/U:/g, 'Ü').replace(/v/g, 'ü').replace(/V/g, 'Ü');
-  // Tras j, q, x, y la ü se escribe u: «qv4» → «qù»
-  if (/^[jqxy]/i.test(letters)) letters = letters.replace(/ü/g, 'u').replace(/Ü/g, 'U');
+  // Justo tras j, q, x, y la ü se escribe u: «qv4» → «qù» (ninguna sílaba acaba en esas letras)
+  letters = letters.replace(/([jqxy])([üÜ])/gi, (_, initial, umlaut) => initial + (umlaut === 'ü' ? 'u' : 'U'));
   if (tone === 5) return letters;
   const lower = letters.toLowerCase();
   let index = lower.search(/[ae]/);

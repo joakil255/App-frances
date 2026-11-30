@@ -97,6 +97,10 @@ test('toToneMarks: la ü tras j, q, x, y se escribe u', () => {
     ['xue2', 'xué'],
     ['lv4', 'lǜ'],
     ['nv3', 'nǚ'],
+    // Sílabas pegadas: la regla mira la letra justo antes de la ü
+    ['qulv3', 'qulǚ'],
+    ['xinv3', 'xinǚ'],
+    ['nüxv3', 'nüxǔ'],
   ];
   for (const [input, expected] of cases) assert.equal(toToneMarks(input), expected, input);
 });
@@ -224,6 +228,7 @@ test('checkAnswer del chino compara el pinyin', () => {
     ["xi'an1", "xī'ān", T, tone],
     ['ni3 hao3!', 'nǐ hǎo', E, ok],
     ['xī-ān', "xī'ān", E, ok],
+    ['qulv3you2', 'qù lǚyóu', T, tone],
   ];
   for (const [typed, expected, options, result] of cases) {
     assert.deepEqual(chinese.checkAnswer(typed, expected, options), result, `${typed} / ${expected}`);
@@ -244,7 +249,7 @@ test('búsqueda con números de tono', () => {
 test('ganchos del Quiz en chino', () => {
   const w = check({ ...word('你好', 'ni3 hao3'), meaning: 'hola' }).word;
   assert.equal(chinese.quizExpected(w, 'write'), w.fields.pinyin);
-  assert.equal(chinese.quizExpected(w, 'dictation'), 'nǐ hǎo');
+  assert.equal(chinese.quizExpected(w, 'dictation'), w.fields.pinyin);
   assert.equal(chinese.dictationText(w), w.term);
   assert.equal(chinese.dictationNeedsExample, false);
   assert.deepEqual(chinese.choiceDirections, ['to-es', 'from-es']);
