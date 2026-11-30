@@ -236,6 +236,20 @@ test('Quiz tiene el ajuste del pinyin en el inicio, oculto hasta saber el idioma
   assert.ok(at > quiz.indexOf('id="quiz-accents-help"') && at < quiz.indexOf('id="quiz-question"'));
 });
 
+test('«No lo sé» va antes que «Comprobar» en el HTML, y el orden no se cambia con CSS', () => {
+  const actions = quiz.match(/<div class="quiz-answer-actions">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const skip = actions.indexOf('id="quiz-skip"');
+  const submit = actions.indexOf('type="submit"');
+  assert.ok(skip !== -1 && submit !== -1 && skip < submit);
+  // Un solo botón de envío: Intro en el campo sigue comprobando
+  const form = quiz.match(/<form id="quiz-answer-form"[\s\S]*?<\/form>/)?.[0] ?? '';
+  assert.equal(form.match(/type="submit"/g)?.length, 1);
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  for (const [rule] of css.matchAll(/[^{}]*(quiz-answer-actions|#quiz-skip)[^{}]*\{[^}]*\}/g)) {
+    assert.doesNotMatch(rule, /[\s;{]order\s*:|-reverse/, rule);
+  }
+});
+
 test('Conversar tiene un enlace para saltar al mensaje, antes del registro', () => {
   const link = chat.indexOf('href="#chat-message"');
   assert.ok(link !== -1, 'falta el enlace a #chat-message');
