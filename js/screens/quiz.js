@@ -10,7 +10,9 @@ import { localDate } from '../lib/dates.js';
 import {
   MODES, modeStatus, pickQuizWords, pickDirection, buildChoiceOptions, expectedAnswer, dictationText, summarizeQuiz,
 } from '../lib/quiz.js';
+import { createQuizPrefs } from '../lib/quiz-prefs.js';
 import { playWord, hasVoice } from './voice.js';
+import { fillReading } from './vocabulary.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const PINYIN_LANG = 'zh-Latn-pinyin';
@@ -20,6 +22,19 @@ export function quizReading(language, word) {
   if (!language.reading) return null;
   const reading = word.fields?.[language.reading.term];
   return reading ? `${word.term} · ${reading}` : null;
+}
+
+// Pinyin bajo la pregunta: solo de caracteres a español (en escribir y dictado es la respuesta)
+export function questionReading(language, word, { mode, direction, answered, setting }) {
+  if (!language.reading || mode !== 'choice' || direction === 'from-es') return null;
+  if (setting !== 'always' && !answered) return null;
+  return word.fields?.[language.reading.term] || null;
+}
+
+// Pinyin de la frase de ejemplo; null si no hay frase o el idioma no tiene lectura
+export function exampleReading(language, word) {
+  if (!language.reading?.example || !word.exampleTerm) return null;
+  return word.fields?.[language.reading.example] || null;
 }
 
 // Textos del quiz que nombran el idioma (con francés, los mismos de index.html)
@@ -39,6 +54,7 @@ export function quizTexts({ name, exactLabel, exactHelp, quizTexts: own = {} }) 
       dictation: own.dictationMode ?? `Oyes una frase en ${lower} y la escribes.`,
     },
     listen: `Oír en ${lower}`,
+    listenExample: `Oír el ejemplo en ${lower}`,
     exactLabel,
     exactHelp,
   };
@@ -70,7 +86,7 @@ function textEl(tag, text, { className, lang } = {}) {
   return node;
 }
 
-export function initQuiz({ wordStore, studyStore, synth, language, now = () => new Date(), random = Math.random }) {
+export function initQuiz({ wordStore, studyStore, synth, language, backend, now = () => new Date(), random = Math.random }) {
   // Solo las palabras del idioma activo
   const myWords = () => wordsOfLang(wordStore.getWords(), language.code);
   const notice = $('#quiz-notice');
@@ -82,6 +98,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   const prompt = $('#quiz-prompt');
   const promptListen = $('#quiz-prompt-listen');
   const voiceButtons = $('#quiz-voice');
+  const exampleListen = $('#quiz-example-listen');
   const optionsBox = $('#quiz-options');
   const optionButtons = [...optionsBox.querySelectorAll('.quiz-option')];
   const form = $('#quiz-answer-form');
@@ -98,13 +115,25 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   $('.quiz-mode-text', modeButton('write')).textContent = texts.modes.write;
   $('.quiz-mode-text', modeButton('dictation')).textContent = texts.modes.dictation;
   for (const button of [promptListen, $('#quiz-feedback-listen')]) button.setAttribute('aria-label', texts.listen);
+  exampleListen.setAttribute('aria-label', texts.listenExample);
   $('label[for=quiz-require-accents]').textContent = texts.exactLabel;
   $('#quiz-accents-help').textContent = texts.exactHelp;
-  for (const node of question.querySelectorAll('[lang]')) node.setAttribute('lang', htmlLang);
+  for (const node of question.querySelectorAll('[lang]:not([lang="zh-Latn-pinyin"])')) node.setAttribute('lang', htmlLang);
   // Con lectura se escribe el pinyin (el campo ya va sin mayúscula automática)
   if (language.reading) {
     input.setAttribute('lang', PINYIN_LANG);
     $('#quiz-typed-text').setAttribute('lang', PINYIN_LANG);
+  }
+
+  // Ajuste del pinyin: se guarda aparte; si no se puede, vale mientras la app siga abierta
+  const quizPrefs = createQuizPrefs(backend);
+  let { questionPinyin } = quizPrefs.load();
+  for (const radio of start.querySelectorAll('[name="quiz-question-pinyin"]')) {
+    radio.checked = radio.value === questionPinyin;
+    radio.addEventListener('change', () => {
+      questionPinyin = radio.value;
+      quizPrefs.save({ questionPinyin });
+    });
   }
 
   // null fuera de un quiz; si no: { mode, words, index, results, requireAccents, options, direction, answered }
@@ -155,6 +184,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     accentsBox.closest('.field').hidden = noWords;
     $('#quiz-accents-help').hidden = noWords;
     accentsBox.checked = studyStore.getState().settings.requireAccents;
+    $('#quiz-pinyin-setting').hidden = noWords || !language.reading;
     showPart('start');
   }
   function refreshStart() {
@@ -199,6 +229,11 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   const currentWord = () => session.words[session.index];
   const speakWord = (text, rate = RATES.normal) => playWord({ synth, text, rate, notice, language });
 
+  function showPromptReading() {
+    const { mode, direction, answered } = session;
+    fillReading($('#quiz-prompt-reading'), questionReading(language, currentWord(), { mode, direction, answered, setting: questionPinyin }));
+  }
+
   function showQuestion() {
     const { mode, words, index } = session;
     const word = currentWord();
@@ -217,6 +252,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     prompt.textContent = showsTerm ? word.term : mode === 'dictation' ? '' : word.meaning;
     if (showsTerm) prompt.setAttribute('lang', htmlLang);
     else prompt.removeAttribute('lang');
+    showPromptReading();
     // Sin voz del idioma no hay botón de escuchar (nunca lee con la voz de otro idioma)
     promptListen.hidden = mode !== 'choice' || voiceReady === false;
     if (reverse) promptListen.hidden = true; // delataría la respuesta
@@ -354,6 +390,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     const result = session.results.at(-1);
     const { word, mode, direction } = result;
     form.hidden = true;
+    showPromptReading(); // con «después de responder» aparece ahora
 
     feedback.classList.toggle('is-correct', result.correct);
     const title = $('#quiz-feedback-title');
@@ -391,7 +428,9 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     const exampleEs = wordInExample ? word.meaning : word.exampleMeaning;
     example.hidden = !exampleFr;
     $('#quiz-example-fr').textContent = exampleFr || '';
+    fillReading($('#quiz-example-reading'), exampleReading(language, word));
     $('#quiz-example-es').textContent = exampleEs || '';
+    exampleListen.hidden = voiceReady === false;
 
     const isLast = session.index === session.words.length - 1;
     $('#quiz-next').textContent = isLast ? 'Ver resumen' : 'Siguiente';
@@ -448,6 +487,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
   for (const button of voiceButtons.querySelectorAll('[data-rate]')) {
     button.addEventListener('click', () => session && speakWord(dictationText(currentWord(), language), RATES[button.dataset.rate]));
   }
+  // Lee exactamente lo que se ve (la frase o, en el dictado de idiomas sin lectura, la palabra)
+  exampleListen.addEventListener('click', () => speakWord($('#quiz-example-fr').textContent));
   $('#quiz-feedback-listen').addEventListener('click', () => {
     const result = session?.results.at(-1);
     // Lee la palabra (en el dictado, lo mismo que se dictó)
