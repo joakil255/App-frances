@@ -71,6 +71,8 @@ export function pickQuizWords({ words, cards, mode, random, count = QUIZ_LENGTH,
 
 // Elige una dirección de la lista al azar (sin lista, solo «to-es»)
 export function pickDirection(directions = ['to-es'], random) {
+  // Con una sola dirección no se gasta un número al azar
+  if (directions.length === 1) return directions[0];
   return directions[Math.floor(random() * directions.length)];
 }
 

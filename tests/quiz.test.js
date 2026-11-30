@@ -192,6 +192,11 @@ test('pickDirection elige con el azar', () => {
   assert.equal(pickDirection(['to-es', 'from-es'], random), 'from-es');
 });
 
+test('pickDirection con una sola dirección no gasta azar', () => {
+  const boom = () => { throw new Error('no debe llamar a random'); };
+  assert.equal(pickDirection(['to-es'], boom), 'to-es');
+});
+
 test('buildChoiceOptions al revés da caracteres sin repetir', () => {
   const options = buildChoiceOptions({ word: zhWords[0], words: zhWords, random: seq(0.3), direction: 'from-es' });
   assert.equal(options.length, 3);
