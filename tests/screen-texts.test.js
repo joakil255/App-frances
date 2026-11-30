@@ -10,7 +10,7 @@ import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNot
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { chinese } from '../js/lang/zh.js';
 import { validateWord } from '../js/lib/words.js';
-import { quizTexts, feedbackTitle, quizReading, failedSummary } from '../js/screens/quiz.js';
+import { quizTexts, feedbackTitle, quizReading, failedSummary, questionReading, exampleReading } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -359,4 +359,47 @@ test('index.html tiene los elementos de lectura, ocultos y con lang de pinyin', 
     assert.match(html, new RegExp(`<p class="${cls}" lang="zh-Latn-pinyin" hidden></p>`));
   }
   assert.match(html, /id="form-example-fields"/);
+});
+
+// --- Retoque del quiz: pinyin en la pregunta y en el ejemplo ---
+const PINYIN_WORD = { term: '你好', exampleTerm: '你好！', fields: { pinyin: 'nǐ hǎo', examplePinyin: 'Nǐ hǎo!' } };
+const ask = (setting, answered, extra = {}) => ({ mode: 'choice', direction: 'to-es', setting, answered, ...extra });
+
+test('pinyin en la pregunta: «siempre» desde el principio; «después» solo tras responder', () => {
+  assert.equal(questionReading(chinese, PINYIN_WORD, ask('always', false)), 'nǐ hǎo');
+  assert.equal(questionReading(chinese, PINYIN_WORD, ask('after', false)), null);
+  assert.equal(questionReading(chinese, PINYIN_WORD, ask('after', true)), 'nǐ hǎo');
+});
+
+test('pinyin en la pregunta: nunca en escribir, dictado ni del español a los caracteres', () => {
+  const never = [{ mode: 'write', direction: undefined }, { mode: 'dictation', direction: undefined }, { direction: 'from-es' }];
+  for (const extra of never) {
+    for (const setting of ['always', 'after']) {
+      for (const answered of [false, true]) {
+        assert.equal(questionReading(chinese, PINYIN_WORD, ask(setting, answered, extra)), null, JSON.stringify([extra, setting, answered]));
+      }
+    }
+  }
+});
+
+test('pinyin en la pregunta: sin lectura o sin pinyin no hay línea', () => {
+  assert.equal(questionReading(french, PINYIN_WORD, ask('always', true)), null);
+  assert.equal(questionReading(chinese, { term: '你好' }, ask('always', true)), null);
+});
+
+test('exampleReading: solo con frase de ejemplo y su pinyin, en idiomas con lectura', () => {
+  assert.equal(exampleReading(chinese, PINYIN_WORD), 'Nǐ hǎo!');
+  assert.equal(exampleReading(chinese, { ...PINYIN_WORD, exampleTerm: '' }), null);
+  assert.equal(exampleReading(chinese, { term: '你好', exampleTerm: '你好！', fields: { pinyin: 'nǐ hǎo', examplePinyin: null } }), null);
+  assert.equal(exampleReading(chinese, { term: '你好', exampleTerm: '你好！' }), null);
+  assert.equal(exampleReading(french, PINYIN_WORD), null);
+});
+
+test('el quiz no pisa el lang del pinyin y oculta el ajuste sin lectura o sin palabras', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /querySelectorAll\('\[lang\]:not\(\[lang="zh-Latn-pinyin"\]\)'\)/);
+  const loop = quiz.indexOf('for (const child of start.children)');
+  const hide = quiz.indexOf("$('#quiz-pinyin-setting').hidden = noWords || !language.reading;");
+  assert.ok(loop !== -1 && hide > loop, 'el ajuste se oculta después del bucle que muestra los hijos');
+  assert.match(readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), /initQuiz\(\{[^}]*\bbackend\b/);
 });

@@ -215,6 +215,27 @@ test('Quiz tiene la pregunta con progreso, tarjeta, opciones y campo de respuest
   assert.match(quiz, /<button type="button"[^>]*id="quiz-skip"[^>]*>No lo sé<\/button>/);
 });
 
+test('Quiz tiene el pinyin de la pregunta y del ejemplo, ocultos y con su lang', () => {
+  const card = quiz.match(/<article [^>]*id="quiz-card"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
+  for (const [source, id] of [[card, 'quiz-prompt-reading'], [quiz, 'quiz-example-reading']]) {
+    const tag = tagWithId(source, id) ?? '';
+    assert.match(tag, /lang="zh-Latn-pinyin"/, id);
+    assert.match(tag, / hidden>$/, id);
+  }
+  const at = (id) => quiz.indexOf(`id="${id}"`);
+  assert.ok(at('quiz-example-fr') < at('quiz-example-reading') && at('quiz-example-reading') < at('quiz-example-es'));
+});
+
+test('Quiz tiene el ajuste del pinyin en el inicio, oculto hasta saber el idioma', () => {
+  const setting = quiz.match(/<fieldset [^>]*id="quiz-pinyin-setting"[^>]*hidden>([\s\S]*?)<\/fieldset>/)?.[1] ?? '';
+  assert.match(setting, /<legend>Mostrar pinyin en la pregunta<\/legend>/);
+  for (const [value, label] of [['always', 'Siempre'], ['after', 'Después de responder']]) {
+    assert.match(setting, new RegExp(`<input type="radio" name="quiz-question-pinyin" value="${value}" id="quiz-pinyin-${value}"><label for="quiz-pinyin-${value}">${label}</label>`));
+  }
+  const at = quiz.indexOf('id="quiz-pinyin-setting"');
+  assert.ok(at > quiz.indexOf('id="quiz-accents-help"') && at < quiz.indexOf('id="quiz-question"'));
+});
+
 test('Conversar tiene un enlace para saltar al mensaje, antes del registro', () => {
   const link = chat.indexOf('href="#chat-message"');
   assert.ok(link !== -1, 'falta el enlace a #chat-message');

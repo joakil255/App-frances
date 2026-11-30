@@ -225,6 +225,13 @@
             <label for="quiz-require-accents">Exigir acentos</label>
           </div>
           <p class="hint" id="quiz-accents-help">Si no los exiges, «ete» por «été» cuenta como acierto, con un aviso.</p>
+          <fieldset class="field" id="quiz-pinyin-setting" hidden>
+            <legend>Mostrar pinyin en la pregunta</legend>
+            <div class="segmented">
+              <input type="radio" name="quiz-question-pinyin" value="always" id="quiz-pinyin-always"><label for="quiz-pinyin-always">Siempre</label>
+              <input type="radio" name="quiz-question-pinyin" value="after" id="quiz-pinyin-after"><label for="quiz-pinyin-after">Después de responder</label>
+            </div>
+          </fieldset>
         </div>
 
         <!-- Pregunta y respuesta (se rellenan con textContent) -->
@@ -238,6 +245,7 @@
               <p id="quiz-prompt" class="study-word"></p>
               <button type="button" class="listen-button" id="quiz-prompt-listen" aria-label="Oír en francés"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             </div>
+            <p id="quiz-prompt-reading" class="study-reading" lang="zh-Latn-pinyin" hidden></p>
             <div id="quiz-voice" class="quiz-voice" hidden>
               <button type="button" class="button button-secondary" data-rate="normal">Oír</button>
               <button type="button" class="button button-secondary" data-rate="slow">Oír lento</button>
@@ -274,6 +282,7 @@
             <p id="quiz-typed" class="quiz-typed" hidden><span class="quiz-label">Escribiste:</span> <span id="quiz-typed-text" lang="fr"></span></p>
             <div id="quiz-example" class="quiz-example" hidden>
               <p id="quiz-example-fr" lang="fr"></p>
+              <p id="quiz-example-reading" lang="zh-Latn-pinyin" hidden></p>
               <p id="quiz-example-es" class="quiz-translation"></p>
             </div>
             <button type="button" class="button button-primary quiz-next" id="quiz-next">Siguiente</button>

@@ -182,7 +182,7 @@ initVocabulary({
     initLanguagePicker({ root: document, languages: LANGUAGES, active: language.code, inUse, langPrefs });
   })
   .then(() => Promise.all([
-    initQuiz({ wordStore, studyStore, synth, language }),
+    initQuiz({ wordStore, studyStore, synth, language, backend }),
     Promise.all([textsLoaded, buildLoaded]).then(() => {
       initBackup({ wordStore, studyStore, textStore, buildStore, backend, languages: languageRegistry });
       practice = initPractice({ wordStore, studyStore, textStore, language });
