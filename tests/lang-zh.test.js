@@ -229,6 +229,9 @@ test('checkAnswer del chino compara el pinyin', () => {
     ['ni3 hao3!', 'nǐ hǎo', E, ok],
     ['xī-ān', "xī'ān", E, ok],
     ['qulv3you2', 'qù lǚyóu', T, tone],
+    ['ni3 hao3。', 'nǐ hǎo', E, ok],
+    ['ni3，hao3？！：；、', 'nǐ hǎo', E, ok],
+    ['xi1' + String.fromCharCode(0x2011) + 'an1', "xī'ān", E, ok],
   ];
   for (const [typed, expected, options, result] of cases) {
     assert.deepEqual(chinese.checkAnswer(typed, expected, options), result, `${typed} / ${expected}`);

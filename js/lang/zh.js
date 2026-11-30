@@ -45,11 +45,11 @@ export function stripTones(text) {
   return String(text ?? '').normalize('NFD').replace(ANY_TONE_MARK, '').normalize('NFC');
 }
 
-// Forma comparable del pinyin: tonos con marcas, minúsculas, ü unificada y sin espacios, apóstrofos ni guiones
+// Forma comparable del pinyin: tonos con marcas, minúsculas, ü unificada y sin espacios, apóstrofos, guiones ni puntuación ancha
 function pinyinKey(text) {
   const lower = toToneMarks(text).normalize('NFC').toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
   const folded = lower.normalize('NFD').replace(JQXY_UMLAUT, '$1u').normalize('NFC');
-  return normalizeAnswer(folded).replace(/[\s'-]/g, '');
+  return normalizeAnswer(folded).replace(/[\s'\-\u2011。，？！：；、]/g, '');
 }
 
 // Igual → acierto; igual sin tonos → aviso de tono; si no, fallo. «lu» no es «lü».
