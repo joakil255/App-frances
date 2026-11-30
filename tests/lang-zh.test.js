@@ -248,8 +248,8 @@ test('búsqueda con números de tono', () => {
 
 test('ganchos del Quiz en chino', () => {
   const w = check({ ...word('你好', 'ni3 hao3'), meaning: 'hola' }).word;
-  assert.equal(chinese.quizExpected(w, 'write'), w.fields.pinyin);
-  assert.equal(chinese.quizExpected(w, 'dictation'), w.fields.pinyin);
+  assert.equal(chinese.quizExpected(w, 'write'), 'nǐ hǎo');
+  assert.equal(chinese.quizExpected(w, 'dictation'), 'nǐ hǎo');
   assert.equal(chinese.dictationText(w), w.term);
   assert.equal(chinese.dictationNeedsExample, false);
   assert.deepEqual(chinese.choiceDirections, ['to-es', 'from-es']);
