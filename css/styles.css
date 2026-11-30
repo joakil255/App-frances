@@ -674,6 +674,8 @@ main {
 }
 .quiz-option:disabled { cursor: default; }
 .quiz-option-mark { flex: none; font: 700 var(--size-sm) var(--font-sign); }
+.quiz-option-text[lang|="zh"] { font-size: 1.25rem; } /* caracteres legibles a 360 px */
+.quiz-option-reading { display: block; color: var(--text-muted); font-size: var(--size-sm); } /* pinyin bajo la opción */
 .quiz-option.is-correct { border-color: var(--success-text); }
 .quiz-option.is-correct .quiz-option-mark { color: var(--success-text); }
 .quiz-option.is-wrong { border-color: var(--error-text); }
