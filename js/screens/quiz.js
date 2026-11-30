@@ -52,15 +52,9 @@ export function feedbackTitle({ correct, accentOnly, formHint }, formHints) {
 }
 
 // Lo que muestra el resumen por cada fallada
-// Con lectura: caracteres y pinyin, y la respuesta correcta del modo; sin lectura, lo de siempre
-export function failedSummary(language, { word, mode, typed, direction }) {
-  if (language.reading) {
-    return {
-      question: quizReading(language, word) ?? word.term,
-      answer: expectedAnswer(word, mode, { language, direction }),
-      typed,
-    };
-  }
+// Con lectura: «你好 · nǐ hǎo — hola» en todo modo y dirección; sin lectura, lo de siempre
+export function failedSummary(language, { word, mode, typed }) {
+  if (language.reading) return { question: quizReading(language, word) ?? word.term, answer: word.meaning, typed };
   return {
     question: { choice: word.term, write: word.meaning, dictation: word.exampleTerm }[mode],
     answer: { choice: word.meaning, write: word.term, dictation: word.exampleMeaning || word.term }[mode],
@@ -414,7 +408,7 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
 
   // --- Resumen ---
   function failedItem(result) {
-    const { word, mode, direction } = result;
+    const { word, mode } = result;
     const { question: questionText, answer: answerText, typed } = failedSummary(language, result);
     const withReading = quizReading(language, word) !== null;
     // Con lectura, la pregunta es «你好 · nǐ hǎo» (el mismo texto, con el lang de cada parte)
@@ -425,7 +419,8 @@ export function initQuiz({ wordStore, studyStore, synth, language, now = () => n
     const item = document.createElement('li');
     item.append(
       questionNode,
-      textEl('p', answerText, { lang: language.reading ? answerLang(mode, direction) : mode === 'write' ? htmlLang : undefined }),
+      // Con lectura, la respuesta es el significado (español, sin lang)
+      textEl('p', answerText, { lang: !language.reading && mode === 'write' ? htmlLang : undefined }),
     );
     if (typed !== null) item.append(textEl('p', `Escribiste: ${typed}`, { className: 'quiz-failed-typed' }));
     return item;

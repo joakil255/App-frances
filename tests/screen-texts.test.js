@@ -283,13 +283,13 @@ test('quizTexts del alemán sigue el molde de siempre', () => {
 
 const nihao = { id: 'w1', lang: 'zh', term: '你好', meaning: 'hola', exampleTerm: '', exampleMeaning: '', fields: { pinyin: 'nǐ hǎo' } };
 
-test('failedSummary del chino: caracteres y pinyin; la respuesta según el modo y la dirección', () => {
+test('failedSummary del chino: caracteres y pinyin, y siempre el significado', () => {
   assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'dictation', typed: 'ni hao' }),
-    { question: '你好 · nǐ hǎo', answer: 'nǐ hǎo', typed: 'ni hao' });
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: 'ni hao' });
   assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'write', typed: 'ni' }),
-    { question: '你好 · nǐ hǎo', answer: 'nǐ hǎo', typed: 'ni' });
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: 'ni' });
   assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'choice', typed: null, direction: 'from-es' }),
-    { question: '你好 · nǐ hǎo', answer: '你好', typed: null });
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: null });
   assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'choice', typed: null, direction: 'to-es' }),
     { question: '你好 · nǐ hǎo', answer: 'hola', typed: null });
   // Sin pinyin guardado, la pregunta son solo los caracteres
