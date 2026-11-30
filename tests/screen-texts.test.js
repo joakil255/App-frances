@@ -10,7 +10,7 @@ import { vocabTexts, vocabStartText, choiceInputs, hasGenderField, importLangNot
 import { directionLabels, studyTexts } from '../js/screens/study.js';
 import { chinese } from '../js/lang/zh.js';
 import { validateWord } from '../js/lib/words.js';
-import { quizTexts, feedbackTitle, quizReading } from '../js/screens/quiz.js';
+import { quizTexts, feedbackTitle, quizReading, failedSummary } from '../js/screens/quiz.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -250,11 +250,78 @@ test('quizReading muestra caracteres y pinyin solo si el idioma tiene lectura', 
   assert.equal(quizReading(chinese, { term: '你好' }), null);
 });
 
-test('el quiz pasa modes y languageName a modeStatus', () => {
+test('el quiz pasa needsExample y languageName a modeStatus y a pickQuizWords', () => {
   const quiz = source('quiz');
-  assert.match(quiz, /modes: language\.quizModes/);
+  // quizModes ya no existe en ningún idioma: el dictado del chino no necesita ejemplo
+  assert.doesNotMatch(quiz, /quizModes/);
+  assert.equal((quiz.match(/needsExample: language\.dictationNeedsExample \?\? true/g) ?? []).length, 2);
   assert.match(quiz, /languageName: language\.name/);
   assert.match(html, /id="quiz-reading"/);
+});
+
+// --- Chino: el Quiz ---
+test('quizTexts del chino: los modos y la etiqueta del campo salen del idioma', () => {
+  const t = chinese.quizTexts;
+  assert.deepEqual(quizTexts(chinese), {
+    prompt: { choice: 'Chino', write: 'Español', dictation: 'Dictado' },
+    answer: { write: t.answerLabel, dictation: t.answerLabel },
+    modes: { choice: t.choiceMode, writeName: t.writeName, write: t.writeMode, dictation: t.dictationMode },
+    listen: 'Oír en chino',
+    exactLabel: 'Exigir tonos',
+    exactHelp: chinese.exactHelp,
+  });
+  assert.equal(quizTexts(chinese).answer.write, 'Escribe el pinyin (puedes usar números: ni3 hao3)');
+  assert.equal(quizTexts(chinese).modes.writeName, 'Escribir el pinyin');
+});
+
+test('quizTexts del alemán sigue el molde de siempre', () => {
+  const texts = quizTexts(german);
+  assert.equal(texts.modes.choice, 'Ves una palabra en alemán y eliges su traducción.');
+  assert.equal(texts.answer.write, 'Escribe en alemán (con artículo)');
+  assert.equal(texts.answer.dictation, 'Escribe lo que oyes');
+});
+
+const nihao = { id: 'w1', lang: 'zh', term: '你好', meaning: 'hola', exampleTerm: '', exampleMeaning: '', fields: { pinyin: 'nǐ hǎo' } };
+
+test('failedSummary del chino: caracteres y pinyin, y siempre el significado', () => {
+  assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'dictation', typed: 'ni hao' }),
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: 'ni hao' });
+  assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'write', typed: 'ni' }),
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: 'ni' });
+  assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'choice', typed: null, direction: 'from-es' }),
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: null });
+  assert.deepEqual(failedSummary(chinese, { word: nihao, mode: 'choice', typed: null, direction: 'to-es' }),
+    { question: '你好 · nǐ hǎo', answer: 'hola', typed: null });
+  // Sin pinyin guardado, la pregunta son solo los caracteres
+  assert.equal(failedSummary(chinese, { word: { ...nihao, fields: {} }, mode: 'choice', typed: null }).question, '你好');
+});
+
+test('failedSummary con francés queda como hoy', () => {
+  const eau = { id: 'w2', term: "l'eau", meaning: 'el agua', exampleTerm: "Je bois de l'eau.", exampleMeaning: 'Bebo agua.' };
+  assert.deepEqual(failedSummary(french, { word: eau, mode: 'choice', typed: null }),
+    { question: "l'eau", answer: 'el agua', typed: null });
+  assert.deepEqual(failedSummary(french, { word: eau, mode: 'write', typed: 'leau' }),
+    { question: 'el agua', answer: "l'eau", typed: 'leau' });
+  assert.deepEqual(failedSummary(french, { word: eau, mode: 'dictation', typed: 'je bois' }),
+    { question: "Je bois de l'eau.", answer: 'Bebo agua.', typed: 'je bois' });
+  // Sin traducción del ejemplo, la respuesta es la palabra
+  assert.equal(failedSummary(french, { word: { ...eau, exampleMeaning: '' }, mode: 'dictation', typed: 'x' }).answer, "l'eau");
+});
+
+test('el quiz en chino: dirección por pregunta, dictado, campo de pinyin y opciones al revés', () => {
+  const quiz = source('quiz');
+  assert.match(quiz, /pickDirection\(language\.choiceDirections, random\)/);
+  assert.match(quiz, /speakWord\(dictationText\(word, language\)\)/);
+  assert.match(quiz, /expectedAnswer\(word, mode, \{ language, direction \}\)/);
+  assert.match(quiz, /expectedAnswer\(currentWord\(\), session\.mode, \{ language \}\)/);
+  assert.match(quiz, /'zh-Latn-pinyin'/);
+  assert.match(quiz, /quiz-option-reading/);
+  assert.match(quiz, /failedSummary\(language, /);
+  // El historial no guarda la dirección (P4)
+  const entry = quiz.match(/const entry = \{[^}]*\}/)[0];
+  assert.doesNotMatch(entry, /direction/);
+  // Menos de 4 opciones: los botones que sobran se ocultan
+  assert.match(quiz, /button\.hidden = !option/);
 });
 
 // --- Chino: lectura (pinyin) en Palabras y Estudiar ---

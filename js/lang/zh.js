@@ -1,6 +1,6 @@
 // Idioma chino (mandarín): caracteres sin espacios y pinyin con tonos, escrito con marcas o con números
 import { normalizeText } from '../lib/words.js';
-import { checkAnswer } from '../lib/answer-check.js';
+import { normalizeAnswer } from '../lib/answer-check.js';
 
 const MAX_LENGTH = 200;
 // Marcas combinantes de los tonos 1 a 4: macrón, agudo, carón y grave
@@ -16,12 +16,16 @@ const PINYIN_CHARS = "a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀ
 const PINYIN = new RegExp(`^[${PINYIN_CHARS}]+$`);
 // El pinyin del ejemplo es una frase: admite también la puntuación común
 const EXAMPLE_PINYIN = new RegExp(`^[${PINYIN_CHARS}.,;:!?¿¡"“”«»()…]+$`);
+// ü (NFD: u + diéresis) tras j, q, x, y: ahí se escribe u
+const JQXY_UMLAUT = new RegExp(`([jqxy])u${String.fromCharCode(0x308)}`, 'g');
 const INVALID_PINYIN = 'El pinyin solo lleva letras, tonos (ā á ǎ à o 1 a 5) y espacios.';
 
 // Pone la marca del tono en la vocal que toca: a/e, la o de «ou» o la última vocal
 function markSyllable(syllable) {
   const tone = Number(syllable.slice(-1));
-  const letters = syllable.slice(0, -1).replace(/u:/g, 'ü').replace(/U:/g, 'Ü').replace(/v/g, 'ü').replace(/V/g, 'Ü');
+  let letters = syllable.slice(0, -1).replace(/u:/g, 'ü').replace(/U:/g, 'Ü').replace(/v/g, 'ü').replace(/V/g, 'Ü');
+  // Justo tras j, q, x, y la ü se escribe u: «qv4» → «qù» (ninguna sílaba acaba en esas letras)
+  letters = letters.replace(/([jqxy])([üÜ])/gi, (_, initial, umlaut) => initial + (umlaut === 'ü' ? 'u' : 'U'));
   if (tone === 5) return letters;
   const lower = letters.toLowerCase();
   let index = lower.search(/[ae]/);
@@ -39,6 +43,23 @@ export function toToneMarks(text) {
 // «nǐ hǎo» → «ni hao» (la ü se conserva)
 export function stripTones(text) {
   return String(text ?? '').normalize('NFD').replace(ANY_TONE_MARK, '').normalize('NFC');
+}
+
+// Forma comparable del pinyin: tonos con marcas, minúsculas, ü unificada y sin espacios, apóstrofos, guiones ni puntuación ancha
+function pinyinKey(text) {
+  const lower = toToneMarks(text).normalize('NFC').toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
+  const folded = lower.normalize('NFD').replace(JQXY_UMLAUT, '$1u').normalize('NFC');
+  return normalizeAnswer(folded).replace(/[\s'\-\u2011。，？！：；、]/g, '');
+}
+
+// Igual → acierto; igual sin tonos → aviso de tono; si no, fallo. «lu» no es «lü».
+function checkPinyin(typed, expected, { requireAccents }) {
+  const answer = pinyinKey(typed);
+  const target = pinyinKey(expected);
+  if (answer === '') return { correct: false, accentOnly: false };
+  if (answer === target) return { correct: true, accentOnly: false };
+  if (stripTones(answer) === stripTones(target)) return { correct: !requireAccents, accentOnly: true, formHint: 'accent' };
+  return { correct: false, accentOnly: false };
 }
 
 // Caracteres: NFC y sin ningún espacio; la puntuación ancha se conserva
@@ -77,7 +98,6 @@ export const chinese = {
   reading: { term: 'pinyin', example: 'examplePinyin' },
   termLabel: 'Caracteres',
   searchLabel: 'Buscar por caracteres, pinyin o español',
-  quizModes: ['choice'],
   voiceAvoid: ['zh-HK', 'zh-MO', 'yue'],
   voiceAlternates: ['cmn-CN', 'cmn-Hans-CN'],
   formFields: [
@@ -126,7 +146,21 @@ export const chinese = {
     const pinyin = word.fields?.pinyin;
     return pinyin ? [pinyin, pinyin.replace(/[\s'’-]/g, '')] : [];
   },
-  checkAnswer,
+  checkAnswer: checkPinyin,
+  // Quiz: se escribe el pinyin; el dictado lee los caracteres y no necesita ejemplo
+  quizExpected: (word) => word.fields.pinyin,
+  dictationText: (word) => word.term,
+  dictationNeedsExample: false,
+  choiceDirections: ['to-es', 'from-es'],
+  // En Palabras, «ni3» busca «nǐ»
+  normalizeQuery: (text) => toToneMarks(text),
+  quizTexts: {
+    choiceMode: 'Ves caracteres o un significado y eliges la respuesta.',
+    writeName: 'Escribir el pinyin',
+    writeMode: 'Ves el significado y escribes el pinyin con tonos.',
+    dictationMode: 'Oyes una palabra en chino y escribes su pinyin.',
+    answerLabel: 'Escribe el pinyin (puedes usar números: ni3 hao3)',
+  },
   csv: {
     term: 'chino',
     meaning: 'espanol',

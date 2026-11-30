@@ -113,6 +113,16 @@ test('la búsqueda ignora acentos y busca también en español', () => {
   assert.equal(filterWords(words, { query: '   ' }, french).length, words.length);
 });
 
+test('la búsqueda usa el gancho normalizeQuery del idioma si lo tiene', () => {
+  // Sin gancho (francés), «ni3» no coincide con ninguna palabra
+  assert.deepEqual(terms(filterWords(words, { query: 'ni3' }, french)), []);
+  assert.deepEqual(terms(filterWords(words, { query: 'pain' }, french)), ['le pain']);
+  // Con gancho, la consulta se transforma antes de buscar
+  const withHook = { ...french, normalizeQuery: (text) => text.replace('3', '') };
+  assert.deepEqual(terms(filterWords(words, { query: 'pain3' }, withHook)), ['le pain']);
+  assert.deepEqual(terms(filterWords(words, { query: 'pain3' }, french)), []);
+});
+
 test('filtra por categoría (incluida sin categoría) y por género', () => {
   assert.deepEqual(terms(filterWords(words, { category: 'Comida' }, french)), ["l'eau", 'le pain']);
   assert.deepEqual(terms(filterWords(words, { category: '' }, french)), ['la tête']);

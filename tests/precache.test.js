@@ -35,8 +35,8 @@ test('todo archivo que la app necesita está en la lista de caché', () => {
   }
 });
 
-test('la caché sube a v38 (Etapa 18, voz china de Android) e incluye los archivos de idiomas', () => {
-  assert.equal(loadServiceWorker().read('CACHE_VERSION'), 'v38');
+test('la caché sube a v39 (Etapa 18, Quiz en chino) e incluye los archivos de idiomas', () => {
+  assert.equal(loadServiceWorker().read('CACHE_VERSION'), 'v39');
   for (const file of ['js/lang/fr.js', 'js/lang/it.js', 'js/lang/de.js', 'js/lang/zh.js', 'js/lang/index.js', 'js/lib/lang-prefs.js']) assert.ok(PRECACHE_URLS.includes(file), file);
   assert.ok(PRECACHE_URLS.includes('js/screens/backup.js'));
   assert.ok(!PRECACHE_URLS.includes('js/screens/home.js'));
