@@ -41,14 +41,14 @@ function distinctByTranslation(words) {
 // hasVoice: true, false o null (aún se está comprobando)
 // voiceAdjective: «francesa», «italiana»… para el mensaje cuando no hay voz
 // modes: los modos que el idioma ya tiene; los demás salen bloqueados («Llega pronto en chino.»)
-export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa', modes = MODES, languageName = '' }) {
+export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa', modes = MODES, languageName = '', needsExample = true }) {
   if (words.length === 0) {
     const none = blocked(MODE_MESSAGES.noWords);
     return { choice: none, write: none, dictation: none };
   }
   const soon = blocked(`Llega pronto en ${languageName.toLowerCase()}.`);
   let dictation = ok;
-  if (!words.some(hasExample)) dictation = blocked(MODE_MESSAGES.noExamples);
+  if (needsExample && !words.some(hasExample)) dictation = blocked(MODE_MESSAGES.noExamples);
   else if (hasVoice === null) dictation = blocked(MODE_MESSAGES.checkingVoice);
   else if (!hasVoice) dictation = blocked(`Este dispositivo no tiene voz ${voiceAdjective}.`);
   const status = {
@@ -61,26 +61,44 @@ export function modeStatus({ words, hasVoice, voiceAdjective = 'francesa', modes
 }
 
 // Primero las ya estudiadas (con tarjeta en cualquier dirección) y después el resto, sin repetir
-export function pickQuizWords({ words, cards, mode, random, count = QUIZ_LENGTH }) {
-  const candidates = mode === 'dictation' ? words.filter(hasExample) : words;
+export function pickQuizWords({ words, cards, mode, random, count = QUIZ_LENGTH, needsExample = true }) {
+  const candidates = mode === 'dictation' && needsExample ? words.filter(hasExample) : words;
   const studiedIds = new Set(Object.values(cards).map((card) => card.wordId));
   const studied = candidates.filter((w) => studiedIds.has(w.id));
   const rest = candidates.filter((w) => !studiedIds.has(w.id));
   return [...shuffle(studied, random), ...shuffle(rest, random)].slice(0, count);
 }
 
-// La traducción correcta y 3 de otras palabras, sin textos repetidos, en orden al azar
-export function buildChoiceOptions({ word, words, random }) {
-  const correctKey = normalizeAnswer(word.meaning);
-  const others = distinctByTranslation(words.filter((w) => w.id !== word.id))
-    .filter((w) => normalizeAnswer(w.meaning) !== correctKey);
-  const distractors = shuffle(others, random).slice(0, CHOICE_COUNT - 1);
-  const options = [word, ...distractors].map((w) => ({ wordId: w.id, text: w.meaning, isCorrect: w.id === word.id }));
+// Elige una dirección de la lista al azar (sin lista, solo «to-es»)
+export function pickDirection(directions = ['to-es'], random) {
+  return directions[Math.floor(random() * directions.length)];
+}
+
+// La respuesta correcta y 3 de otras palabras, sin textos repetidos, en orden al azar
+// 'to-es': opciones con la traducción; 'from-es': opciones con el término (caracteres)
+export function buildChoiceOptions({ word, words, random, direction = 'to-es' }) {
+  const reverse = direction === 'from-es';
+  const textOf = (w) => (reverse ? w.term : w.meaning);
+  const keyOf = (w) => (reverse ? w.term : normalizeAnswer(w.meaning));
+  const correctKey = keyOf(word);
+  const candidates = words.filter((w) => w.id !== word.id);
+  const others = reverse
+    ? candidates.filter((w, i) => candidates.findIndex((o) => o.term === w.term) === i)
+    : distinctByTranslation(candidates);
+  const distractors = shuffle(others.filter((w) => keyOf(w) !== correctKey), random).slice(0, CHOICE_COUNT - 1);
+  const options = [word, ...distractors].map((w) => ({ wordId: w.id, text: textOf(w), isCorrect: w.id === word.id }));
   return shuffle(options, random);
 }
 
-export function expectedAnswer(word, mode) {
-  return { choice: word.meaning, write: word.term, dictation: word.exampleTerm }[mode];
+// language: los ganchos del idioma (quizExpected); sin ellos, lo de siempre
+export function expectedAnswer(word, mode, { language, direction = 'to-es' } = {}) {
+  if (mode === 'choice') return direction === 'from-es' ? word.term : word.meaning;
+  return language?.quizExpected?.(word, mode) ?? { write: word.term, dictation: word.exampleTerm }[mode];
+}
+
+// Lo que se pronuncia en el dictado
+export function dictationText(word, language) {
+  return language?.dictationText?.(word) ?? word.exampleTerm;
 }
 
 export function summarizeQuiz(results) {

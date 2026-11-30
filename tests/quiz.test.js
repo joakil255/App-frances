@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   QUIZ_LENGTH, MODES, MODE_MESSAGES, modeStatus, pickQuizWords, buildChoiceOptions, expectedAnswer, summarizeQuiz,
+  pickDirection, dictationText,
 } from '../js/lib/quiz.js';
+import { chinese } from '../js/lang/zh.js';
+import { french } from '../js/lang/fr.js';
 import { normalizeAnswer } from '../js/lib/answer-check.js';
 
 // Azar predecible: devuelve los valores de la lista en bucle
@@ -160,4 +163,66 @@ test('modeStatus sin modes se comporta como hoy', () => {
   const status = modeStatus({ words: makeWords(6), hasVoice: true });
   assert.deepEqual(status.write, { available: true, reason: null });
   assert.deepEqual(status.dictation, { available: true, reason: null });
+});
+
+const zhWords = [
+  { id: 'a', term: '行', meaning: 'caminar', fields: { pinyin: 'xíng' } },
+  { id: 'b', term: '行', meaning: 'fila', fields: { pinyin: 'háng' } },
+  { id: 'c', term: '好', meaning: 'bueno', fields: { pinyin: 'hǎo' } },
+  { id: 'd', term: '你', meaning: 'tú', fields: { pinyin: 'nǐ' } },
+];
+
+test('modeStatus: el dictado sin ejemplo depende de needsExample', () => {
+  const words = zhWords;
+  assert.deepEqual(modeStatus({ words, hasVoice: true, needsExample: false }).dictation, { available: true, reason: null });
+  assert.equal(modeStatus({ words, hasVoice: true }).dictation.reason, MODE_MESSAGES.noExamples);
+});
+
+test('pickQuizWords: el dictado sin needsExample incluye palabras sin ejemplo', () => {
+  const args = { words: zhWords, cards: {}, mode: 'dictation', random: seq(0.5) };
+  assert.equal(pickQuizWords({ ...args, needsExample: false }).length, 4);
+  assert.equal(pickQuizWords(args).length, 0);
+});
+
+test('pickDirection elige con el azar', () => {
+  assert.equal(pickDirection(['to-es'], () => 0.9), 'to-es');
+  assert.equal(pickDirection(undefined, () => 0.9), 'to-es');
+  const random = seq(0.1, 0.9);
+  assert.equal(pickDirection(['to-es', 'from-es'], random), 'to-es');
+  assert.equal(pickDirection(['to-es', 'from-es'], random), 'from-es');
+});
+
+test('buildChoiceOptions al revés da caracteres sin repetir', () => {
+  const options = buildChoiceOptions({ word: zhWords[0], words: zhWords, random: seq(0.3), direction: 'from-es' });
+  assert.equal(options.length, 3);
+  assert.equal(new Set(options.map((o) => o.text)).size, options.length);
+  assert.ok(options.every((o) => ['行', '好', '你'].includes(o.text)));
+  assert.equal(options.filter((o) => o.isCorrect).length, 1);
+  assert.equal(options.find((o) => o.isCorrect).wordId, 'a');
+});
+
+test('buildChoiceOptions con to-es es igual que hoy', () => {
+  const words = makeWords(6);
+  const base = buildChoiceOptions({ word: words[0], words, random: seq(0.3) });
+  assert.deepEqual(buildChoiceOptions({ word: words[0], words, random: seq(0.3), direction: 'to-es' }), base);
+  assert.equal(base.length, 4);
+});
+
+test('expectedAnswer con idioma y dirección', () => {
+  const w = { ...zhWords[0], exampleTerm: '' };
+  assert.equal(expectedAnswer(w, 'choice', { direction: 'from-es' }), '行');
+  assert.equal(expectedAnswer(w, 'choice', { direction: 'to-es' }), 'caminar');
+  assert.equal(expectedAnswer(w, 'write', { language: chinese }), 'xíng');
+  assert.equal(expectedAnswer(w, 'dictation', { language: chinese }), 'xíng');
+  assert.equal(expectedAnswer(w, 'write'), '行');
+  const f = word(1);
+  assert.equal(expectedAnswer(f, 'dictation'), f.exampleTerm);
+  assert.equal(expectedAnswer(f, 'write', { language: french }), f.term);
+});
+
+test('dictationText según el idioma', () => {
+  assert.equal(dictationText(zhWords[0], chinese), '行');
+  const f = word(1);
+  assert.equal(dictationText(f, french), f.exampleTerm);
+  assert.equal(dictationText(f), f.exampleTerm);
 });
